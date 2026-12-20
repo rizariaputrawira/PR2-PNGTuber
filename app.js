@@ -6,8 +6,8 @@
   const CROP = { x: 0, y: 0, w: DEFAULT_AVATAR_IMAGE_SIZE.w, h: DEFAULT_AVATAR_IMAGE_SIZE.h };
   const DEFAULT_FACE_CENTER = { x: 512, y: 726 };
   const TAU = Math.PI * 2;
-  const HAIR_WARP_EFFECT_MULTIPLIER = 2; // 髪の揺れ・遅れ: 50% で従来の 100% 相当にする。
-  const IDLE_MOTION_RANGE_BOOST = 1.22; // 待機モーションは手動マウス操作に近く見えるよう、可動範囲を少し強めに使う。
+  const HAIR_WARP_EFFECT_MULTIPLIER = 2; // Hair sway and lag at 50% match the previous 100%.
+  const IDLE_MOTION_RANGE_BOOST = 1.22; // Extend idle motion slightly to better match manual mouse movement.
   const MEDIAPIPE_TASKS_VISION_VERSION = "0.10.35";
   const MEDIAPIPE_VENDOR_ROOT = new URL("vendor/mediapipe/", window.location.href);
   const FACE_TRACKING_CONFIG = {
@@ -35,9 +35,9 @@
   const APP_MODE = String(URL_PARAMS.get("mode") || "control").toLowerCase();
   const OBS_MODE = APP_MODE === "obs";
   const OBS_PRESETS = {
-    light: { label: "軽量", fps: 30, quality: "low", width: 960, height: 540, sendFps: 20 },
-    standard: { label: "標準", fps: 30, quality: "standard", width: 1280, height: 720, sendFps: 30 },
-    high: { label: "高品質", fps: 30, quality: "high", width: 1280, height: 720, sendFps: 30 },
+    light: { label: "Lightweight", fps: 30, quality: "low", width: 960, height: 540, sendFps: 20 },
+    standard: { label: "Standard", fps: 30, quality: "standard", width: 1280, height: 720, sendFps: 30 },
+    high: { label: "High quality", fps: 30, quality: "high", width: 1280, height: 720, sendFps: 30 },
   };
   const DEFAULT_OBS_PRESET = "light";
   const OBS_TRANSPARENT = OBS_MODE && URL_PARAMS.get("transparent") !== "0";
@@ -92,25 +92,25 @@
   const DRAWING_AVATAR_CANVAS_WIDTH = 1024;
   const DRAWING_AVATAR_CANVAS_HEIGHT = 1536;
   const DRAWING_AVATAR_MAX_ITEM_LAYERS = 8;
-  // ブラシの太さは、スライダー（index.html の drawingAvatarBrushSize: min 2・max 160）と同じ範囲にする。
-  // ショートカット [ ] で 400 まで太くできたので、スライダーは端に張り付いたまま、数字だけが 400px になっていた。
+  // Match the brush size range to the drawingAvatarBrushSize slider in index.html (2–160).
+  // The [ and ] shortcuts previously reached 400px while the slider was stuck at its maximum.
   const DRAWING_AVATAR_BRUSH_SIZE_MIN = 2;
   const DRAWING_AVATAR_BRUSH_SIZE_MAX = 160;
   const DRAWING_AVATAR_MAX_HISTORY = 30;
-  const DRAWING_AVATAR_MAX_HISTORY_BYTES = 96 * 1024 * 1024; // undo+redo 合計のフルキャンバス snapshot 保持量の上限（メモリ膨張の抑制）。
+  const DRAWING_AVATAR_MAX_HISTORY_BYTES = 96 * 1024 * 1024; // Combined memory cap for full-canvas undo and redo snapshots.
   const DRAWING_AVATAR_ONION_ALPHA = 0.35;
   const DRAWING_AVATAR_FILL_TOLERANCE = 12;
-  // 目・口は「開き」の初期表示に合わせて、閉じ・中間・開けの差分レイヤーを最初はミュートにする。
+  // Mute the expression layers initially to match the open eyes and mouth in the default preview.
   const DRAWING_AVATAR_DEFAULT_MUTED_KEYS = new Set(["eyesClosed", "mouthHalf", "mouthOpen"]);
   const DRAWING_AVATAR_FIXED_LAYERS = [
-    { key: "faceBase", label: "顔ベース" },
-    { key: "eyesOpen", label: "目・開け" },
-    { key: "eyesClosed", label: "目・閉じ" },
-    { key: "mouthClosed", label: "口・閉じ" },
-    { key: "mouthHalf", label: "口・中間" },
-    { key: "mouthOpen", label: "口・開け" },
-    { key: "frontHair", label: "前髪" },
-    { key: "backHair", label: "後ろ髪" },
+    { key: "faceBase", label: "Face base" },
+    { key: "eyesOpen", label: "Eyes open" },
+    { key: "eyesClosed", label: "Eyes closed" },
+    { key: "mouthClosed", label: "Mouth closed" },
+    { key: "mouthHalf", label: "Mouth half open" },
+    { key: "mouthOpen", label: "Mouth open" },
+    { key: "frontHair", label: "Front hair" },
+    { key: "backHair", label: "Back hair" },
   ];
   const DRAWING_AVATAR_REQUIRED_EXPRESSION_LAYER_KEYS = [
     "faceBase",
@@ -120,7 +120,7 @@
     ["mouthHalf", "mouthOpen"],
     ["mouthClosed", "mouthOpen"],
   ];
-  // 合成6差分: 顔ベース + 目レイヤー + 口レイヤー。描かれていない差分は近い差分で代用する。
+  // Combine the face base, eyes, and mouth into six expressions. Use a similar expression for any missing drawing.
   const DRAWING_AVATAR_FACE_COMBOS = [
     { key: "eyesOpenMouthClosed", eyes: ["eyesOpen", "eyesClosed"], mouth: ["mouthClosed", "mouthHalf", "mouthOpen"] },
     { key: "eyesOpenMouthHalf", eyes: ["eyesOpen", "eyesClosed"], mouth: ["mouthHalf", "mouthOpen", "mouthClosed"] },
@@ -132,18 +132,18 @@
   const DRAWING_AVATAR_EYE_LAYER_KEYS = ["eyesOpen", "eyesClosed"];
   const DRAWING_AVATAR_MOUTH_LAYER_KEYS = ["mouthClosed", "mouthHalf", "mouthOpen"];
   const DRAWING_AVATAR_LAYER_GROUPS = [
-    { label: "ベース", keys: ["faceBase"] },
-    { label: "目（差分）", keys: DRAWING_AVATAR_EYE_LAYER_KEYS },
-    { label: "口（差分）", keys: DRAWING_AVATAR_MOUTH_LAYER_KEYS },
-    { label: "髪", keys: ["frontHair", "backHair"] },
+    { label: "Base", keys: ["faceBase"] },
+    { label: "Eye expressions", keys: DRAWING_AVATAR_EYE_LAYER_KEYS },
+    { label: "Mouth expressions", keys: DRAWING_AVATAR_MOUTH_LAYER_KEYS },
+    { label: "Hair", keys: ["frontHair", "backHair"] },
   ];
   const DRAWING_AVATAR_EXPRESSION_PREVIEWS = [
-    { eyes: "eyesOpen", mouth: "mouthClosed", label: "目開・口閉" },
-    { eyes: "eyesOpen", mouth: "mouthHalf", label: "目開・口中" },
-    { eyes: "eyesOpen", mouth: "mouthOpen", label: "目開・口開" },
-    { eyes: "eyesClosed", mouth: "mouthClosed", label: "目閉・口閉" },
-    { eyes: "eyesClosed", mouth: "mouthHalf", label: "目閉・口中" },
-    { eyes: "eyesClosed", mouth: "mouthOpen", label: "目閉・口開" },
+    { eyes: "eyesOpen", mouth: "mouthClosed", label: "Eyes open, mouth closed" },
+    { eyes: "eyesOpen", mouth: "mouthHalf", label: "Eyes open, mouth half open" },
+    { eyes: "eyesOpen", mouth: "mouthOpen", label: "Eyes open, mouth open" },
+    { eyes: "eyesClosed", mouth: "mouthClosed", label: "Eyes closed, mouth closed" },
+    { eyes: "eyesClosed", mouth: "mouthHalf", label: "Eyes closed, mouth half open" },
+    { eyes: "eyesClosed", mouth: "mouthOpen", label: "Eyes closed, mouth open" },
   ];
   const DEFORMER_COLS = 4;
   const DEFORMER_ROWS = 4;
@@ -163,18 +163,18 @@
   const NECK_PIVOT_SETUP_STORAGE_KEY = "purupuru-pngtuber-neck-pivot-setup-v2";
   const HAIR_BUNDLE_SETUP_STORAGE_KEY = "purupuru-pngtuber-hair-bundle-setup-v2";
   const ALL_SETTINGS_STORAGE_KEY = "purupuru-pngtuber-all-settings-v1";
-  // control-group廃止で未使用（Phase 2）。旧アコーディオン開閉状態の保存に使われていた。
+  // Phase 2: Retired with control groups. This stored the old accordion state.
   // const UI_STATE_STORAGE_KEY = "move-avatar-ui-state-v6";
-  // Phase 2: ナビレール一本化に伴い旧2階層タブは廃止。以下2つは移行読取専用で残す。
+  // Phase 2: The single navigation rail replaced the two-level tabs. Keep these two keys for migration reads only.
   const WORKSPACE_STORAGE_KEY = "purupuru-workspace-v1";
   const ADJUST_CATEGORY_STORAGE_KEY = "purupuru-adjust-category-v1";
   const SECTION_STORAGE_KEY = "purupuru-section-v1";
 
-  // Phase 4: baseline 基準値・変更済み表示
+  // Phase 4: Baseline values and changed indicators.
   let baselineSettings = null;
 
-  // UI02 L1249-1312 相当: 各 adjust-page を構成する設定キー一覧。
-  // resetSectionToBaseline で戻す対象をこの表で決定する。
+  // UI02 L1249–1312: Setting keys for each adjust-page.
+  // resetSectionToBaseline uses this table to choose which keys to reset.
   const ADJUST_SECTION_KEYS = {
     layout: ["avatarSize", "avatarX", "avatarY", "breathStrength", "rollStrength", "idleMotionEnabled"],
     face: ["rangeLeft", "rangeRight", "rangeUp", "rangeDown", "angleStrength", "followSpeed", "faceWarp", "angleXDeform", "angleYDeform", "faceTurnDepth", "faceTurnVertical", "diagonalFaceWarpEnabled"],
@@ -183,9 +183,9 @@
     hair: ["hairVisible", "hairWarp", "hairSpring", "hairBundleStrength"],
     look: ["frontHairShadowEnabled", "frontHairShadowStrength", "frontHairShadowDistance", "neckShadowEnabled", "neckShadowStrength", "neckShadowDistance", "bgColor", "hairColor", "hairTintLightness", "hairTintEnabled"],
   };
-  // キャラ1（assets/demo-avatar/default-settings.json）を基準にした共通リグ値。
-  // 顔の横向き変形と髪デフォーマの比率がキャラごとに変わると、髪だけ追従しない/顔だけ滑るため、
-  // お絵描き新規キャラや同梱デモキャラのデフォーマ初期値はこの基準へ揃える。
+  // Shared rig values based on Character 1 (assets/demo-avatar/default-settings.json).
+  // If face turn and hair deformation scale differently across characters, the hair can lag behind the face.
+  // Use these deformer defaults for new drawings and bundled demo characters.
   const STANDARD_AVATAR_RIG_STATE = Object.freeze({
     angleStrength: 100,
     faceWarp: 120,
@@ -229,8 +229,8 @@
   const AVATAR_ASSET_THUMBNAIL_VERSION = "composite-v1";
   const DEMO_AVATAR_DEFAULT_SETTINGS_MIGRATION_VERSION = "github-main-2026-07-03";
   const MAX_ITEM_IMAGE_FILE_SIZE = 3 * 1024 * 1024;
-  // 以前の版は、透明な余白を切って描き直したアイテムが 3MB を越えても、そのまま保存・書き出していた
-  // （減色 PNG は描き直すと数倍になる）。その .purupuru も読めるよう、パッケージの中のアイテムは広めに受け付ける。
+  // Older versions exported items even if trimming and redrawing pushed them over 3 MB.
+  // Redrawn indexed PNGs can grow severalfold, so allow larger items in .purupuru packages for compatibility.
   const MAX_PACKAGE_ITEM_IMAGE_FILE_SIZE = 12 * 1024 * 1024;
   const MAX_OBS_SNAPSHOT_JSON_BYTES = 24 * 1024 * 1024;
   const MAX_OBS_SNAPSHOT_AVATAR_IMAGE_DATA_URL_SIZE = 12 * 1024 * 1024;
@@ -256,17 +256,17 @@
   const HAIR_TINT_CACHE_LIMIT = 8;
   const PNG_DATA_URL_PREFIX = "data:image/png;base64,";
   const PNG_BASE64_SIGNATURE = "iVBORw0KGgo";
-  // OBS のスナップショットの中のアイテム（Data URL）は、パッケージから読めるアイテム（12MB）をそのまま送れる大きさまで。
-  // アバター画像は今まで通り 1 枚 12MB（Data URL）まで。全体は MAX_OBS_SNAPSHOT_JSON_BYTES（24MB）まで。
+  // OBS snapshot item data URLs can hold any item loaded from a package (up to 12 MB).
+  // Avatar image data URLs remain capped at 12 MB each, with a 24 MB cap for the complete snapshot.
   const MAX_OBS_SNAPSHOT_ITEM_IMAGE_DATA_URL_SIZE = PNG_DATA_URL_PREFIX.length + Math.ceil(MAX_PACKAGE_ITEM_IMAGE_FILE_SIZE / 3) * 4;
   const MAX_OBS_SNAPSHOT_DATA_URL_SIZE = Math.max(MAX_OBS_SNAPSHOT_AVATAR_IMAGE_DATA_URL_SIZE, MAX_OBS_SNAPSHOT_ITEM_IMAGE_DATA_URL_SIZE);
   const ITEM_LAYER_SLOTS = {
-    stageBack: { label: "背景固定", anchor: "stage" },
-    characterBack: { label: "キャラ背面", anchor: "character" },
-    faceBack: { label: "顔の後ろ・後ろ髪の前", anchor: "character", deformFollow: "backHair" },
-    faceFront: { label: "顔の前・前髪の下", anchor: "character", rigidFollow: "face" },
-    frontHairFront: { label: "前髪の前", anchor: "character", rigidFollow: "frontHair" },
-    stageFront: { label: "画面最前面", anchor: "stage" },
+    stageBack: { label: "Fixed background", anchor: "stage" },
+    characterBack: { label: "Behind avatar", anchor: "character" },
+    faceBack: { label: "Behind face, over back hair", anchor: "character", deformFollow: "backHair" },
+    faceFront: { label: "Over face, under front hair", anchor: "character", rigidFollow: "face" },
+    frontHairFront: { label: "Over front hair", anchor: "character", rigidFollow: "frontHair" },
+    stageFront: { label: "Fixed foreground", anchor: "stage" },
   };
   const ITEM_LAYER_DEFAULTS = {
     slot: "frontHairFront",
@@ -477,7 +477,7 @@
   const canvas = document.querySelector("#stage");
   const ctx = canvas?.getContext?.("2d") || null;
   if (!canvas || !ctx) {
-    showStartupError("このブラウザはCanvas 2Dに対応していません。Chrome または Chromium 系の新しいブラウザでお試しください。");
+    showStartupError("This browser does not support Canvas 2D. Try Chrome or another recent Chromium-based browser.");
     return;
   }
   const charCanvas = document.createElement("canvas");
@@ -507,7 +507,7 @@
     !frontHairShadowCompositeCtx ||
     !itemDeformFollowCtx
   ) {
-    showStartupError("描画用Canvasを初期化できませんでした。ブラウザの再起動、または別のブラウザでお試しください。");
+    showStartupError("Could not initialize the canvas. Restart the browser or try a different browser.");
     return;
   }
   let meshRenderer = null;
@@ -704,79 +704,79 @@
   ];
   const CHARACTER_WIZARD_STEP_DEFS = {
     faceCenter: {
-      label: "顔の中心",
-      title: "顔の中心をクリック",
-      description: "顔全体が回転・ぷるぷるする中心です。鼻筋の少し上、頭の向きの中心に置いてください。",
+      label: "Face center",
+      title: "Click the center of the face",
+      description: "This is the pivot for face rotation and wobble. Place it just above the bridge of the nose, at the center of the head's orientation.",
       pointPath: ["faceCenter"],
       color: "#ffd34d",
     },
     leftEye: {
-      label: "左目",
-      title: "左目の中心をクリック",
-      description: "黒目または虹彩の中心に置くと、うるみ・ハイライト・ぷるぷる表現が綺麗になります。",
+      label: "Left eye",
+      title: "Click the center of the left eye",
+      description: "Place it at the center of the pupil or iris for natural eye shine, highlights, and wobble.",
       pointPath: ["faceAnchors", "leftEye"],
       color: "#3d8cff",
     },
     rightEye: {
-      label: "右目",
-      title: "右目の中心をクリック",
-      description: "黒目または虹彩の中心に置いてください。左右が逆でも完了時にX座標で整えます。",
+      label: "Right eye",
+      title: "Click the center of the right eye",
+      description: "Place it at the center of the pupil or iris. If the eyes are reversed, their horizontal positions will be sorted when you finish.",
       pointPath: ["faceAnchors", "rightEye"],
       color: "#ff7a3d",
     },
     nose: {
-      label: "鼻",
-      title: "鼻の中心をクリック",
-      description: "鼻先または鼻筋の中心に置くと、横向き時の立体感が自然になります。",
+      label: "Nose",
+      title: "Click the center of the nose",
+      description: "Place it at the tip or the center of the bridge of the nose for natural depth as the face turns.",
       pointPath: ["faceAnchors", "nose"],
       color: "#ffd34d",
     },
     mouth: {
-      label: "口",
-      title: "口の中心をクリック",
-      description: "口を閉じた時の中心に置いてください。口パク時の顎ぷに表現の基準になります。",
+      label: "Mouth",
+      title: "Click the center of the mouth",
+      description: "Place it at the center of the closed mouth. This anchors the soft chin motion during lip sync.",
       pointPath: ["faceAnchors", "mouth"],
       color: "#ff5c92",
     },
     chin: {
-      label: "顎",
-      title: "顎の中心をクリック",
-      description: "輪郭の一番下あたりに置くと、顔向き・口パク時の下側補正が安定します。",
+      label: "Chin",
+      title: "Click the center of the chin",
+      description: "Place it near the bottom of the outline to stabilize the lower face during turns and lip sync.",
       pointPath: ["faceAnchors", "chin"],
       color: "#7bd88f",
     },
     neckPivot: {
-      label: "首の付け根",
-      title: "首の付け根をクリック",
-      description: "頭が揺れる支点です。首が体へ入る中心あたりに置いてください。",
+      label: "Base of neck",
+      title: "Click the base of the neck",
+      description: "This is the pivot for head sway. Place it near the center of where the neck meets the body.",
       pointPath: ["neckPivot"],
       color: "#8b5cf6",
     },
     hairFront: {
-      label: "前髪の線",
-      title: "前髪の髪束ラインを確認",
-      description: "前髪3本だけ表示中。白丸を生え際、色丸を毛先に合わせてください。",
+      label: "Front hair guides",
+      title: "Check the front hair guides",
+      description: "Only the three front hair guides are shown. Align white circles with the roots and colored circles with the tips.",
       hairGroup: "front",
       color: "#7db1a2",
     },
     hairSide: {
-      label: "横髪の線",
-      title: "横髪の髪束ラインを確認",
-      description: "横髪2本だけ表示中。白丸を生え際、色丸を毛先に合わせてください。",
+      label: "Side hair guides",
+      title: "Check the side hair guides",
+      description: "Only the two side hair guides are shown. Align white circles with the roots and colored circles with the tips.",
       hairGroup: "side",
       color: "#7db1a2",
     },
     hairBack: {
-      label: "後ろ髪の線",
-      title: "後ろ髪の髪束ラインを確認",
-      description: "後ろ髪3本だけ表示中。白丸を生え際、色丸を毛先に合わせてください。",
+      label: "Back hair guides",
+      title: "Check the back hair guides",
+      description: "Only the three back hair guides are shown. Align white circles with the roots and colored circles with the tips.",
       hairGroup: "back",
       color: "#7db1a2",
     },
     finish: {
-      label: "完了",
-      title: "この設定で完了",
-      description: "7点と前髪・横髪・後ろ髪の髪束ラインを既存設定へ反映し、ハイライト自動配置と基準値保存を行います。",
+      label: "Finish",
+      title: "Finish with these settings",
+      description: "Apply the seven points and the front, side, and back hair guides, place highlights automatically, and save the baseline.",
       color: "#d96c4f",
     },
   };
@@ -811,16 +811,16 @@
   };
   let obsEventSource = null;
   let obsEventReconnectTimer = null;
-  // 最後に受け取ったイベントの id（サーバーの起動ごとの印つき）。再接続の時に渡し、取りこぼした物を送り直してもらう。
+  // Send the last received event ID (scoped to the server run) on reconnect so the server can replay missed events.
   let obsLastEventId = "";
-  // 読み込み済みのスナップショットの番号（サーバーが付ける。SSE のイベントの id と同じ、起動の印つきの番号）。
-  // 再接続の時に送り直された同じ物は、画像を読み直さない。createdAt（ミリ秒まで）では、同じミリ秒の 2 つを見分けられない。
+  // The loaded snapshot's sequence number is server-assigned and scoped to the server run, like the SSE event ID.
+  // Skip reloading images for replayed snapshots. createdAt cannot distinguish snapshots created in the same millisecond.
   let obsAppliedSnapshotRevision = "";
-  // OBS の画面の状態（スナップショットとプリセット）は、SSE のイベントだけで決め、届いた順に 1 つずつ当てる。
-  // サーバーは、つながった直後に最新の snapshot・config を番号の順に送り直すので、起動時に別に取りには行かない
-  // （イベントと関係なく最新を取ってきて当てると、間に届いたプリセットとの順番が崩れる）。
-  // スナップショットにもプリセットが入っているので、並べないと、後から終わった古いスナップショットが新しいプリセットを上書きする。
-  // 起動の読み込み（既定のキャラ）が終わるまでは待たせる。先に当てると、後から既定のキャラで上書きされてしまう。
+  // Apply OBS snapshots and presets only from SSE, one by one in delivery order.
+  // On connect, the server replays the latest snapshot and config in sequence, so do not fetch them separately at startup.
+  // A separate fetch could apply an update out of order relative to a preset arriving on the stream.
+  // Snapshots include a preset; without ordering, an older snapshot finishing late could overwrite a newer preset.
+  // Wait for the default character to load; it would otherwise overwrite updates applied during startup.
   let resolveObsSnapshotLoadsReady = null;
   let obsApplyChain = new Promise((resolve) => {
     resolveObsSnapshotLoadsReady = resolve;
@@ -869,9 +869,9 @@
   let mouthMotionLevel = 0;
   let jawPuniLevel = 0;
 
-  // 髪の毛のバネ物理状態（前髪/後ろ髪 各 HAIR_SPRING_BUCKETS 段、根元→毛先）。
-  // ★1 anglePos/Vel: 顔向き(angleX) のバネ遅延。★2 wavePos/Vel: pyokopyokoHairShift 出力の慣性化。
-  // ★3 stretchX/Y: バネ速度方向の毛先引き伸ばし量（描画時に sampleHairSpring が参照）。
+  // Hair spring state runs from root to tip, with HAIR_SPRING_BUCKETS each for front and back hair.
+  // anglePos/Vel lag behind face turn (angleX); wavePos/Vel add inertia to pyokopyokoHairShift.
+  // stretchX/Y extend the tips along the spring velocity, as sampled by sampleHairSpring during rendering.
   const HAIR_SPRING_BUCKETS = 5;
 
   function newHairSpringState() {
@@ -921,18 +921,18 @@
   let characterLibraryReady = false;
   let characterSwitching = false;
   let suspendCharacterDirtyTracking = 0;
-  let characterSaveStatusText = "準備中";
+  let characterSaveStatusText = "Starting…";
   let characterProfilesCache = [];
   let characterAutosaveTimer = null;
   let characterAutosavePromise = Promise.resolve();
-  // 最後の保存の失敗の理由と、最後に切り替えられなかった理由（案内の文に使う）。
+  // Keep the last save and switch errors for status messages.
   let characterSaveFailureMessage = "";
   let characterSwitchFailureMessage = "";
-  // .purupuru で置き換えたキャラの新しい由来（source）。置き換えた画像と同じ書き込みで保存する。
+  // Save the new source from a .purupuru replacement in the same write as the replacement images.
   let pendingCharacterSourceUpdate = null;
-  // .purupuru の置き換えの読み込み中か。読み込みの間は、切り替え・追加・複製・削除・書き出しを止める。
+  // While importing a replacement .purupuru, block switching, adding, duplicating, deleting, and exporting.
   let characterPackageLoadActive = false;
-  // キャラ管理の準備（起動時に保存済みのキャラを当てる）が終わるまでは true。
+  // True until character library startup applies the saved character.
   let characterLibraryInitPending = true;
   let characterProfileMutationPromise = Promise.resolve();
   let characterStorageWarningShown = false;
@@ -1016,8 +1016,8 @@
     const metrics = currentFaceRigMetrics();
     const horizontalMask = clamp(absX, 0, 1);
 
-    // サンプル画像のように、顔面全体が1枚のゆるい曲面として横を向くベース形状。
-    // パーツ単位の奥行き補正は後段の faceTurnWarpPoint に任せる。
+    // Turn the entire face as one gently curved surface, as in the sample image.
+    // Let faceTurnWarpPoint handle depth correction for individual features later.
     const turnCoord = nx * ax;
     const farMask = smoothstep(0.04, 1.04, turnCoord) * horizontalMask;
     const nearMask = smoothstep(0.04, 1.04, -turnCoord) * horizontalMask;
@@ -1052,8 +1052,8 @@
 
     const turn = faceYawPlaneOffset(p.x, p.y, ax);
 
-    // AngleYは見上げ/見下ろしとして、上下の圧縮伸長を許容する。
-    // 上向きで左右を中央へ寄せると顔幅が極端に細く見えるため、上向き時は横幅を維持する。
+    // AngleY represents looking up or down and can compress or stretch the face vertically.
+    // Keep the face width when looking up; pulling both sides inward makes it look unnaturally narrow.
     const lookX = nx * (downLook * (12 * dome + 5 * verticalMask) + upLook * (2.5 * dome + verticalMask));
     const lookY = ay * (28 - ny * (28 * dome + 8) - 7 * lowerMask);
 
@@ -1151,27 +1151,27 @@
     const counter = budget || { nodes: 0 };
     counter.nodes += 1;
     if (counter.nodes > MAX_JSON_NODE_COUNT) {
-      throw new Error("設定ファイルの要素数が多すぎます。");
+      throw new Error("Settings file contains too many elements.");
     }
     if (depth > MAX_JSON_SANITIZE_DEPTH) {
-      throw new Error("設定ファイルの階層が深すぎます。");
+      throw new Error("Settings file nesting is too deep.");
     }
     const maxStringLength = (typeof value === "string" && value.startsWith(PNG_DATA_URL_PREFIX))
       ? maxDataUrlLength
       : MAX_JSON_STRING_LENGTH;
     if (typeof value === "string" && value.length > maxStringLength) {
-      throw new Error("設定ファイル内の文字列が大きすぎます。");
+      throw new Error("Settings file contains a string that is too large.");
     }
     if (Array.isArray(value)) {
       if (value.length > MAX_JSON_ARRAY_LENGTH) {
-        throw new Error("設定ファイルの配列が大きすぎます。");
+        throw new Error("Settings file contains an array that is too large.");
       }
       return value.map((item) => sanitizeImportedJsonValue(item, depth + 1, counter, maxDataUrlLength));
     }
     if (value && typeof value === "object") {
       const entries = Object.entries(value);
       if (entries.length > MAX_JSON_KEYS_PER_OBJECT) {
-        throw new Error("設定ファイルの項目数が多すぎます。");
+        throw new Error("Settings file contains too many properties.");
       }
       const sanitized = Object.create(null);
       for (const [key, child] of entries) {
@@ -1188,24 +1188,24 @@
   }
 
   function parseSettingsJson(raw, options = null) {
-    const { maxBytes = MAX_PURUPURU_SETTINGS_JSON_BYTES, label = "設定JSON" } = options || {};
+    const { maxBytes = MAX_PURUPURU_SETTINGS_JSON_BYTES, label = "Settings JSON" } = options || {};
     const text = String(raw ?? "");
     if (Number.isFinite(maxBytes) && jsonByteSize(text) > maxBytes) {
-      throw new Error(`${label} が大きすぎます。`);
+      throw new Error(`${label} is too large.`);
     }
     const parsed = sanitizeImportedJsonValue(JSON.parse(text));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new Error("設定ファイルの形式が正しくありません。");
+      throw new Error("Invalid settings file format.");
     }
     return parsed;
   }
 
-  function parseSettingsJsonBytes(u8, label = "設定JSON", maxBytes = MAX_PURUPURU_SETTINGS_JSON_BYTES) {
+  function parseSettingsJsonBytes(u8, label = "Settings JSON", maxBytes = MAX_PURUPURU_SETTINGS_JSON_BYTES) {
     if (!(u8 instanceof Uint8Array)) {
-      throw new Error(`${label} の形式が正しくありません。`);
+      throw new Error(`Invalid ${label} format.`);
     }
     if (u8.byteLength > maxBytes) {
-      throw new Error(`${label} が大きすぎます。`);
+      throw new Error(`${label} is too large.`);
     }
     return parseSettingsJson(u8ToText(u8), { maxBytes, label });
   }
@@ -1215,7 +1215,7 @@
       localStorage.setItem(key, JSON.stringify(value));
       return true;
     } catch (error) {
-      console.warn(`ブラウザ内保存に失敗しました: ${key}`, error);
+      console.warn(`Could not write to browser storage: ${key}`, error);
       onError?.(error);
       return false;
     }
@@ -1225,7 +1225,7 @@
     try {
       return localStorage.getItem(key);
     } catch (error) {
-      console.warn(`ブラウザ内保存の読込に失敗しました: ${key}`, error);
+      console.warn(`Could not read from browser storage: ${key}`, error);
       onError?.(error);
       return null;
     }
@@ -1237,7 +1237,7 @@
     try {
       return parseSettingsJson(raw);
     } catch (error) {
-      console.warn(`ブラウザ内保存JSONの解析に失敗しました: ${key}`, error);
+      console.warn(`Could not parse JSON from browser storage: ${key}`, error);
       onError?.(error);
       return null;
     }
@@ -1245,22 +1245,22 @@
 
   function saveDeformers() {
     if (!safeSetJson(STORAGE_KEY, deformers, () => {
-      setEditStatus("ワープ編集の保存に失敗しました（ブラウザの保存領域が使えないか、いっぱいの可能性があります）。");
+      setEditStatus("Could not save the warp edits. Browser storage may be unavailable or full.");
     })) {
       return false;
     }
-    setEditStatus("ワープ編集だけをブラウザ内に保存しました。全体のバックアップは画像込み .purupuru 保存を使います。");
+    setEditStatus("Saved only the warp edits in this browser. For a full backup, use Save .purupuru with images.");
     return true;
   }
 
   function loadSavedDeformers() {
     const saved = safeGetSettingsJson(STORAGE_KEY, () => {
-      setEditStatus("保存済みワープ編集の読込に失敗しました。");
+      setEditStatus("Could not load the saved warp edits.");
     });
     if (!saved) return false;
     const ok = mergeSavedDeformers(saved);
     if (ok) {
-      setEditStatus("ブラウザ内のワープ編集だけを読み込みました。");
+      setEditStatus("Loaded only the warp edits stored in this browser.");
     }
     return ok;
   }
@@ -1324,7 +1324,7 @@
       activeItemLayerId,
       itemLayers: serializeItemLayers({ includeImages: includeItemImages }),
     };
-    // Phase 4: baseline は既存キー構造を維持した末尾追加のみ。includeBaseline:false で再帰を遮断する。
+    // Phase 4: Append the baseline without changing existing keys. includeBaseline: false prevents recursion.
     if (includeBaseline && baselineSettings) payload.baselineSettings = baselineSettings;
     return payload;
   }
@@ -1408,7 +1408,7 @@
           if (value === null) localStorage.removeItem(key);
           else localStorage.setItem(key, value);
         } catch (rollbackError) {
-          console.warn(`ブラウザ内保存のロールバックに失敗しました: ${key}`, rollbackError);
+          console.warn(`Could not roll back browser storage: ${key}`, rollbackError);
         }
       }
       throw error;
@@ -1423,7 +1423,7 @@
       rememberAllSettingsPayload(payload);
       return true;
     } catch (error) {
-      console.warn("全設定のブラウザ内控え保存をスキップしました。", error);
+      console.warn("Skipped saving a browser backup of all settings.", error);
       return false;
     }
   }
@@ -1437,9 +1437,9 @@
   }
 
   let crc32Table = null;
-  // .purupuru はこのアプリだけで読み書きする小規模なZIP(Store)パッケージ。
-  // 依存追加を避けるため自前実装だが、Zip Bomb対策として件数・合計サイズ・CRC32を必ず検証する。
-  // 現時点ではZIP64と圧縮メソッド(method != 0)はサポートしない。
+  // .purupuru is a small ZIP package using the Store method, read and written by this app.
+  // Keep the implementation dependency-free and always check the entry count, total size, and CRC32.
+  // ZIP64 and compression methods other than Store (0) are not supported.
   function getCrc32Table() {
     if (crc32Table) return crc32Table;
     crc32Table = new Uint32Array(256);
@@ -1490,7 +1490,7 @@
       raw.includes("..") ||
       raw.split("/").some((part) => !part || part === "." || part === "..")
     ) {
-      throw new Error(`不正なパッケージ内パスです: ${raw}`);
+      throw new Error(`Invalid package path: ${raw}`);
     }
     return raw;
   }
@@ -1513,16 +1513,16 @@
     const entries = Object.entries(files).map(([path, data]) => {
       const safePath = assertSafePackagePath(path);
       if (!(data instanceof Uint8Array)) {
-        throw new Error(`ZIPへ入れるデータがUint8Arrayではありません: ${safePath}`);
+        throw new Error(`ZIP entry data must be a Uint8Array: ${safePath}`);
       }
       if (data.length > 0xffffffff) {
-        throw new Error(`ZIP内ファイルが大きすぎます: ${safePath}`);
+        throw new Error(`ZIP entry is too large: ${safePath}`);
       }
       const nameBytes = textToU8(safePath);
       if (nameBytes.length > 0xffff) {
-        // ローカル/セントラルヘッダのファイル名長は16bit。超過すると
-        // setUint16 が下位16bitのみ書き込み、壊れたZIPをサイレント出力してしまう。
-        throw new Error(`ZIP内のパス名が長すぎます: ${safePath}`);
+        // Local and central headers store filename lengths in 16 bits.
+        // setUint16 would silently truncate an oversized length and produce a corrupt ZIP.
+        throw new Error(`ZIP entry path is too long: ${safePath}`);
       }
       return {
         path: safePath,
@@ -1613,26 +1613,26 @@
 
   async function unzipPuruPuruPackage(zipU8) {
     const eocdOffset = findZipEndOfCentralDirectory(zipU8);
-    if (eocdOffset < 0) throw new Error(".purupuru のZIP終端情報が見つかりません。");
+    if (eocdOffset < 0) throw new Error(".purupuru ZIP end record is missing.");
     const eocd = new DataView(zipU8.buffer, zipU8.byteOffset + eocdOffset, 22);
     const entryCount = eocd.getUint16(10, true);
     const centralSize = eocd.getUint32(12, true);
     const centralOffset = eocd.getUint32(16, true);
     if (centralOffset + centralSize > zipU8.length) {
-      throw new Error(".purupuru のZIP目次が壊れています。");
+      throw new Error(".purupuru ZIP central directory is corrupt.");
     }
     if (entryCount > MAX_PURUPURU_ENTRY_COUNT) {
-      throw new Error(".purupuru のファイル数が多すぎます。");
+      throw new Error(".purupuru contains too many files.");
     }
 
     const files = Object.create(null);
     let totalSize = 0;
     let pos = centralOffset;
     for (let i = 0; i < entryCount; i += 1) {
-      if (pos + 46 > zipU8.length) throw new Error(".purupuru のZIP目次が途中で切れています。");
+      if (pos + 46 > zipU8.length) throw new Error(".purupuru ZIP central directory is truncated.");
       const view = new DataView(zipU8.buffer, zipU8.byteOffset + pos, 46);
       if (view.getUint32(0, true) !== ZIP_CENTRAL_DIRECTORY_SIG) {
-        throw new Error(".purupuru のZIP目次が壊れています。");
+        throw new Error(".purupuru ZIP central directory is corrupt.");
       }
       const method = view.getUint16(10, true);
       const expectedCrc = view.getUint32(16, true);
@@ -1644,39 +1644,39 @@
       const localOffset = view.getUint32(42, true);
       const nameStart = pos + 46;
       const nameEnd = nameStart + nameLength;
-      if (nameEnd > zipU8.length) throw new Error(".purupuru のZIPファイル名が壊れています。");
+      if (nameEnd > zipU8.length) throw new Error(".purupuru ZIP filename is corrupt.");
       const path = assertSafePackagePath(u8ToText(zipU8.subarray(nameStart, nameEnd)));
-      if (files[path]) throw new Error(`重複したパッケージ内パスです: ${path}`);
+      if (files[path]) throw new Error(`Duplicate package path: ${path}`);
 
-      if (localOffset + 30 > zipU8.length) throw new Error(".purupuru のZIPデータ位置が壊れています。");
+      if (localOffset + 30 > zipU8.length) throw new Error(".purupuru ZIP data offset is invalid.");
       const localView = new DataView(zipU8.buffer, zipU8.byteOffset + localOffset, 30);
       if (localView.getUint32(0, true) !== ZIP_LOCAL_FILE_HEADER_SIG) {
-        throw new Error(".purupuru のZIPローカルヘッダーが壊れています。");
+        throw new Error(".purupuru ZIP local header is corrupt.");
       }
       const localNameLength = localView.getUint16(26, true);
       const localExtraLength = localView.getUint16(28, true);
       const dataStart = localOffset + 30 + localNameLength + localExtraLength;
       const dataEnd = dataStart + compressedSize;
-      if (dataEnd > zipU8.length) throw new Error(".purupuru のZIPデータが途中で切れています。");
+      if (dataEnd > zipU8.length) throw new Error(".purupuru ZIP data is truncated.");
 
       const compressed = zipU8.subarray(dataStart, dataEnd);
       let data;
       const nextTotal = totalSize + compressedSize;
       if (nextTotal > MAX_PURUPURU_UNZIPPED_SIZE) {
-        throw new Error(".purupuru の展開後サイズが大きすぎます。");
+        throw new Error(".purupuru is too large when unpacked.");
       }
       if (method === ZIP_STORE_METHOD) {
-        if (compressedSize !== uncompressedSize) throw new Error(".purupuru のZIPサイズ情報が壊れています。");
+        if (compressedSize !== uncompressedSize) throw new Error(".purupuru ZIP size information is corrupt.");
         data = new Uint8Array(compressed);
       } else {
-        throw new Error("圧縮ZIPはサポートしていません。このアプリで保存した .purupuru を選んでください。");
+        throw new Error("Compressed ZIP files are not supported. Select a .purupuru saved by this app.");
       }
-      if (data.length !== uncompressedSize) throw new Error(".purupuru の展開サイズが一致しません。");
+      if (data.length !== uncompressedSize) throw new Error(".purupuru unpacked size does not match.");
       totalSize += data.length;
       if (totalSize > MAX_PURUPURU_UNZIPPED_SIZE) {
-        throw new Error(".purupuru の展開後サイズが大きすぎます。");
+        throw new Error(".purupuru is too large when unpacked.");
       }
-      if (crc32(data) !== expectedCrc) throw new Error(`ZIP内ファイルのCRCが一致しません: ${path}`);
+      if (crc32(data) !== expectedCrc) throw new Error(`ZIP entry CRC does not match: ${path}`);
       files[path] = data;
       pos = nameEnd + extraLength + commentLength;
     }
@@ -1688,7 +1688,7 @@
       const width = image?.naturalWidth || image?.width || 0;
       const height = image?.naturalHeight || image?.height || 0;
       if (width <= 0 || height <= 0) {
-        reject(new Error("PNG変換する画像サイズが不正です。"));
+        reject(new Error("Invalid image dimensions for PNG conversion."));
         return;
       }
       const c = document.createElement("canvas");
@@ -1696,14 +1696,14 @@
       c.height = height;
       const cx = c.getContext("2d");
       if (!cx) {
-        reject(new Error("Canvasを作成できませんでした。"));
+        reject(new Error("Could not create a canvas."));
         return;
       }
       cx.clearRect(0, 0, width, height);
       cx.drawImage(image, 0, 0);
       c.toBlob((blob) => {
         if (!blob) {
-          reject(new Error("PNG変換に失敗しました。"));
+          reject(new Error("Could not convert to PNG."));
           return;
         }
         resolve(blob);
@@ -1720,7 +1720,7 @@
   }
 
   function dataUrlToU8(dataUrl) {
-    const normalized = validatePngDataUrl(dataUrl, "PNGアイテム");
+    const normalized = validatePngDataUrl(dataUrl, "PNG item");
     const base64 = normalized.slice(PNG_DATA_URL_PREFIX.length);
     const binary = atob(base64);
     const u8 = new Uint8Array(binary.length);
@@ -1753,7 +1753,7 @@
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result || ""));
-      reader.onerror = () => reject(new Error("BlobをData URLへ変換できませんでした。"));
+      reader.onerror = () => reject(new Error("Could not convert the blob to a data URL."));
       reader.readAsDataURL(blob);
     });
   }
@@ -1765,17 +1765,17 @@
   function assertPngU8(u8, name = "PNG") {
     const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
     if (!u8 || u8.length < sig.length) {
-      throw new Error(`${name} はPNGではありません。`);
+      throw new Error(`${name} is not a PNG.`);
     }
     for (let i = 0; i < sig.length; i += 1) {
-      if (u8[i] !== sig[i]) throw new Error(`${name} はPNGではありません。`);
+      if (u8[i] !== sig[i]) throw new Error(`${name} is not a PNG.`);
     }
   }
 
   function pngU8Dimensions(u8, name = "PNG") {
     assertPngU8(u8, name);
     if (u8.length < 24) {
-      throw new Error(`${name} のPNGヘッダーが壊れています。`);
+      throw new Error(`${name} has a corrupt PNG header.`);
     }
     const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
     const ihdrLength = view.getUint32(8, false);
@@ -1785,7 +1785,7 @@
       u8[14] === 0x44 &&
       u8[15] === 0x52;
     if (ihdrLength !== 13 || !isIhdr) {
-      throw new Error(`${name} のPNGヘッダーが壊れています。`);
+      throw new Error(`${name} has a corrupt PNG header.`);
     }
     return {
       w: view.getUint32(16, false),
@@ -1793,7 +1793,7 @@
     };
   }
 
-  function validateAvatarImageSize(size, name = "キャラ素材") {
+  function validateAvatarImageSize(size, name = "Avatar image") {
     const w = Math.round(Number(size?.w ?? size?.width) || 0);
     const h = Math.round(Number(size?.h ?? size?.height) || 0);
     if (
@@ -1803,19 +1803,17 @@
       h > MAX_AVATAR_IMAGE_EDGE ||
       w * h > MAX_AVATAR_IMAGE_PIXELS
     ) {
-      const maxPixelsText = `${Math.floor(MAX_AVATAR_IMAGE_PIXELS / 10000)}万`;
-      throw new Error(`${name} の画像サイズが大きすぎます。長辺${MAX_AVATAR_IMAGE_EDGE}px以内・合計${maxPixelsText}画素以内のPNGを選んでください。`);
+      throw new Error(`${name} image dimensions are too large. Choose a PNG no larger than ${MAX_AVATAR_IMAGE_EDGE}px on either side and ${MAX_AVATAR_IMAGE_PIXELS} pixels in total.`);
     }
     return { w, h };
   }
 
-  function validateItemImageU8(u8, name = "PNGアイテム", maxBytes = MAX_ITEM_IMAGE_FILE_SIZE) {
-    // ファイルピッカー経由（MAX_ITEM_IMAGE_FILE_SIZE + validateItemImageDimensions）と
-    // 上限を揃えるため、.purupuru パッケージ内アイテムもデコード前に検証する。
-    // パッケージは、以前の版が書き出した大きめのアイテムも読めるよう、呼び出し側で上限を広げる。
+  function validateItemImageU8(u8, name = "PNG item", maxBytes = MAX_ITEM_IMAGE_FILE_SIZE) {
+    // Validate .purupuru package items before decoding, just as for file picker imports.
+    // The package caller raises the file size limit to accept larger items exported by older versions.
     if (u8.length > maxBytes) {
       const maxMbText = Math.floor(maxBytes / (1024 * 1024));
-      throw new Error(`${name} のファイルサイズが大きすぎます。${maxMbText}MB以下のPNGにしてください。`);
+      throw new Error(`${name} file is too large. Use a PNG no larger than ${maxMbText} MB.`);
     }
     const { w, h } = pngU8Dimensions(u8, name);
     if (
@@ -1825,19 +1823,18 @@
       h > MAX_ITEM_IMAGE_EDGE ||
       w * h > MAX_ITEM_IMAGE_PIXELS
     ) {
-      const maxPixelsText = `${Math.floor(MAX_ITEM_IMAGE_PIXELS / 10000)}万`;
-      throw new Error(`${name} は画像サイズが大きすぎます。長辺${MAX_ITEM_IMAGE_EDGE}px以内・合計${maxPixelsText}画素以内のPNGにしてください。`);
+      throw new Error(`${name} image dimensions are too large. Use a PNG no larger than ${MAX_ITEM_IMAGE_EDGE}px on either side and ${MAX_ITEM_IMAGE_PIXELS} pixels in total.`);
     }
   }
 
-  function validateThumbnailU8(u8, name = "サムネイル") {
+  function validateThumbnailU8(u8, name = "Thumbnail") {
     if (!u8 || u8.length > MAX_THUMBNAIL_BYTES) {
       const maxKbText = Math.floor(MAX_THUMBNAIL_BYTES / 1024);
-      throw new Error(`${name} が大きすぎます。${maxKbText}KB以下のPNGにしてください。`);
+      throw new Error(`${name} is too large. Use a PNG no larger than ${maxKbText} KB.`);
     }
     const { w, h } = pngU8Dimensions(u8, name);
     if (w <= 0 || h <= 0 || w > MAX_THUMBNAIL_EDGE || h > MAX_THUMBNAIL_EDGE) {
-      throw new Error(`${name} の寸法が大きすぎます。長辺${MAX_THUMBNAIL_EDGE}px以内のPNGにしてください。`);
+      throw new Error(`${name} dimensions are too large. Use a PNG no larger than ${MAX_THUMBNAIL_EDGE}px on either side.`);
     }
   }
 
@@ -1845,14 +1842,14 @@
     const baseUrl = new URL(settingsUrl, window.location.href);
     const assetUrl = new URL(String(path || ""), baseUrl);
     if (assetUrl.origin !== window.location.origin) {
-      throw new Error("設定内PNGアイテムは同一オリジンのパスだけ対応しています。");
+      throw new Error("PNG items in settings must use same-origin paths.");
     }
     return assetUrl.href;
   }
 
-  async function fetchPngDataUrl(path, name = "PNGアイテム", settingsUrl = DEFAULT_SETTINGS_URL) {
+  async function fetchPngDataUrl(path, name = "PNG item", settingsUrl = DEFAULT_SETTINGS_URL) {
     const response = await fetch(resolveSettingsAssetUrl(path, settingsUrl), { cache: "no-store" });
-    if (!response.ok) throw new Error(`${name} を読み込めませんでした: ${response.status}`);
+    if (!response.ok) throw new Error(`Could not load ${name}: ${response.status}`);
     const u8 = new Uint8Array(await response.arrayBuffer());
     assertPngU8(u8, name);
     return u8ToPngDataUrl(u8);
@@ -1862,14 +1859,14 @@
     if (!Array.isArray(payload?.itemLayers)) return payload;
     for (const layer of payload.itemLayers) {
       if (!layer || typeof layer !== "object" || layer.src || !layer.file) continue;
-      layer.src = await fetchPngDataUrl(layer.file, layer.name || "PNGアイテム", settingsUrl);
+      layer.src = await fetchPngDataUrl(layer.file, layer.name || "PNG item", settingsUrl);
     }
     return payload;
   }
 
   async function loadSettingsPayloadFromUrl(settingsUrl = DEFAULT_SETTINGS_URL) {
     const response = await fetch(settingsUrl, { cache: "no-store" });
-    if (!response.ok) throw new Error(`デフォルト設定を読み込めませんでした: ${response.status}`);
+    if (!response.ok) throw new Error(`Could not load default settings: ${response.status}`);
     const payload = parseSettingsJson(await response.text());
     return hydrateItemLayerSources(payload, settingsUrl);
   }
@@ -1895,7 +1892,7 @@
       };
       image.onerror = () => {
         URL.revokeObjectURL(url);
-        reject(new Error(`${name} を画像として読み込めませんでした。`));
+        reject(new Error(`Could not load ${name} as an image.`));
       };
       image.src = url;
     });
@@ -1907,11 +1904,11 @@
     return { w: Math.round(width), h: Math.round(height) };
   }
 
-  function validateAvatarImageDimensions(image, key = "キャラ素材", expectedSize = null) {
+  function validateAvatarImageDimensions(image, key = "Avatar image", expectedSize = null) {
     const size = avatarImageDimensions(image);
     validateAvatarImageSize(size, key);
     if (expectedSize && (size.w !== expectedSize.w || size.h !== expectedSize.h)) {
-      throw new Error(`${key} のサイズが他のキャラ素材と一致しません。期待: ${expectedSize.w}x${expectedSize.h} / 実際: ${size.w}x${size.h}`);
+      throw new Error(`${key} dimensions do not match the other avatar images. Expected ${expectedSize.w}x${expectedSize.h}; got ${size.w}x${size.h}.`);
     }
     return size;
   }
@@ -1920,7 +1917,7 @@
     let expected = null;
     for (const key of Object.keys(AVATAR_PACKAGE_ASSETS)) {
       const image = loadedImages?.[key];
-      if (!image) throw new Error(`キャラ素材が不足しています: ${key}`);
+      if (!image) throw new Error(`Missing avatar image: ${key}`);
       const size = validateAvatarImageDimensions(image, key, expected);
       if (!expected) expected = size;
     }
@@ -1951,7 +1948,7 @@
   function setAvatarImageSize(width, height) {
     const w = Math.round(Number(width) || 0);
     const h = Math.round(Number(height) || 0);
-    if (w <= 0 || h <= 0) throw new Error(`キャラ素材サイズが不正です: ${w}x${h}`);
+    if (w <= 0 || h <= 0) throw new Error(`Invalid avatar image dimensions: ${w}x${h}`);
     const changed = CROP.w !== w || CROP.h !== h || CROP.x !== 0 || CROP.y !== 0;
     CROP.x = 0;
     CROP.y = 0;
@@ -1982,7 +1979,7 @@
     try {
       meshRenderer = createMeshRenderer(CROP.w, CROP.h);
     } catch (error) {
-      console.warn("WebGLメッシュ初期化に失敗したためCanvas描画で続行します。", error);
+      console.warn("Could not initialize the WebGL mesh; continuing with canvas rendering.", error);
       meshRenderer = null;
     }
   }
@@ -2004,7 +2001,7 @@
 
   async function buildPuruPuruPackagePayload() {
     if (!imagesReady) {
-      throw new Error("キャラ素材の読み込みが完了していません。");
+      throw new Error("Avatar images have not finished loading.");
     }
 
     const files = Object.create(null);
@@ -2018,8 +2015,8 @@
       avatar: { ...AVATAR_PACKAGE_ASSETS },
     };
 
-    // 画像・設定・アイテム・サムネイルは、最初に待つ前に、同じ時点の物を写し取る。
-    // 1 枚ずつ待ちながら読むと、途中で切り替え・置き換えが起きた時に、別のキャラの物が混ざった .purupuru になる。
+    // Capture images, settings, items, and thumbnail together before the first await.
+    // Reading them one at a time across awaits could mix characters if the active character changes.
     const avatarImageSet = snapshotAvatarImageSet();
     const settings = buildAllSettingsPayload({ includeItemImages: false });
     settings.packageVersion = PURUPURU_PACKAGE_VERSION;
@@ -2032,11 +2029,11 @@
       itemFiles[itemFile] = dataUrlToU8(layer.src);
       return { ...serialized, file: itemFile };
     });
-    // キャラ一覧と同じ縮小サムネイル（長辺 512px）にする。ステージをそのまま書き出すと画面の大きさのままで、
-    // 読み込みの時に validateThumbnailU8（長辺 1024px・512KB まで）で捨てられ、一覧が「☆」になっていた。
-    // ステージは、呼んだ時点で（待つ前に）縮小キャンバスへ写される。
+    // Use the same scaled thumbnail as the character list (512px maximum edge).
+    // Full-size stage exports could exceed the import limits (1024px and 512 KB) and show a placeholder.
+    // Capture the stage on the scaled canvas immediately, before awaiting anything.
     const thumbnailPromise = captureCharacterThumbnailDataUrl().catch((error) => {
-      console.warn("サムネイルを作れなかったため、サムネイルなしで書き出します。", error);
+      console.warn("Could not create a thumbnail; exporting without one.", error);
       return "";
     });
 
@@ -2052,12 +2049,12 @@
     try {
       if (thumbnailDataUrl) files["thumbnail.png"] = dataUrlToU8(thumbnailDataUrl);
     } catch (error) {
-      console.warn("サムネイルを作れなかったため、サムネイルなしで書き出します。", error);
+      console.warn("Could not create a thumbnail; exporting without one.", error);
     }
 
     const zipU8 = buildStoredZip(files);
     if (zipU8.length > MAX_PURUPURU_PACKAGE_SIZE) {
-      throw new Error(".purupuru ファイルが大きすぎます。PNGアイテムを減らしてください。");
+      throw new Error(".purupuru file is too large. Remove some PNG items.");
     }
     return zipU8;
   }
@@ -2082,34 +2079,34 @@
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       tryRememberAllSettingsPayload(buildAllSettingsPayload({ includeItemImages: false }));
-      setEditStatus(".purupuru ファイルを書き出しました。キャラPNG、PNGアイテム、調整値を画像込みで保存しました。");
+      setEditStatus("Exported .purupuru. Saved avatar PNGs, PNG items, and settings with images.");
       return true;
     } catch (error) {
-      console.warn(".purupuru 保存に失敗しました。", error);
-      setEditStatus(error instanceof Error ? error.message : ".purupuru 保存に失敗しました。");
+      console.warn("Could not save the .purupuru file.", error);
+      setEditStatus(error instanceof Error ? error.message : "Could not save the .purupuru file.");
       return false;
     }
   }
 
   async function parsePuruPuruPackageBlob(blob, displayName = ".purupuru") {
-    if (!blob) throw new Error("読み込む .purupuru ファイルがありません。");
+    if (!blob) throw new Error("No .purupuru file to import.");
     if (blob.size > MAX_PURUPURU_PACKAGE_SIZE) {
-      throw new Error(".purupuru ファイルが大きすぎます。80MB以下のファイルを選んでください。");
+      throw new Error(".purupuru file is too large. Choose a file no larger than 80 MB.");
     }
 
     const zipU8 = new Uint8Array(await blob.arrayBuffer());
     const unzipped = await unzipPuruPuruPackage(zipU8);
     const manifestRaw = unzipped["manifest.json"];
-    if (!manifestRaw) throw new Error("manifest.json がありません。");
+    if (!manifestRaw) throw new Error("manifest.json is missing.");
 
     const manifest = parseSettingsJsonBytes(manifestRaw, "manifest.json", MAX_PURUPURU_MANIFEST_JSON_BYTES);
     if (manifest.format !== "purupuru-avatar-package") {
-      throw new Error(".purupuru 形式ではありません。");
+      throw new Error("Invalid .purupuru format.");
     }
 
     const settingsPath = assertSafePackagePath(manifest.settings || "settings.json");
     const settingsRaw = unzipped[settingsPath];
-    if (!settingsRaw) throw new Error("settings.json がありません。");
+    if (!settingsRaw) throw new Error("settings.json is missing.");
     const settingsPayload = parseSettingsJsonBytes(settingsRaw, "settings.json", MAX_PURUPURU_SETTINGS_JSON_BYTES);
     const hydratedSettingsPayload = cloneJsonValue(settingsPayload);
 
@@ -2119,7 +2116,7 @@
     for (const [key, fallbackPath] of Object.entries(AVATAR_PACKAGE_ASSETS)) {
       const assetPath = assertSafePackagePath(manifest.avatar?.[key] || fallbackPath);
       const assetU8 = unzipped[assetPath];
-      if (!assetU8) throw new Error(`キャラ素材がありません: ${assetPath}`);
+      if (!assetU8) throw new Error(`Missing avatar image: ${assetPath}`);
       const image = await loadPngImageFromU8(assetU8, assetPath);
       expectedAvatarSize = validateAvatarImageDimensions(image, key, expectedAvatarSize);
       loadedAvatarImages[key] = image;
@@ -2147,7 +2144,7 @@
         validateItemImageU8(itemU8, itemPath, MAX_PACKAGE_ITEM_IMAGE_FILE_SIZE);
         itemImageBytesTotal += itemU8.length;
         if (itemImageBytesTotal > MAX_PURUPURU_UNZIPPED_SIZE) {
-          throw new Error("PNGアイテムの合計が大きすぎます。");
+          throw new Error("PNG items exceed the combined size limit.");
         }
         const id = String(layer.id ?? index + 1);
         itemImageBlobs[id] = {
@@ -2171,7 +2168,7 @@
         thumbnailDataUrl = u8ToPngDataUrl(thumbnailU8);
       }
     } catch (error) {
-      console.warn(`${displayName} のサムネイル読み込みをスキップしました。`, error);
+      console.warn(`Skipped loading the thumbnail for ${displayName}.`, error);
     }
 
     return {
@@ -2200,9 +2197,9 @@
     }
   }
 
-  // 置き換えたキャラは、もう同梱素材のキャラでもお絵描きキャラでもない。由来を「読み込んだキャラ」にして、
-  // 起動時の同梱素材の更新（refreshAssetBackedCharacterProfileAssets）で同梱の画像・設定へ戻されないようにし、
-  // お絵描きの「書き直し」で置き換える前の下絵が開かないようにする。由来は、置き換えた画像と同じ書き込みで保存する。
+  // A replacement is imported, not bundled or drawn. Mark it as imported so the bundled asset refresh
+  // cannot restore old images or settings and redraw cannot reopen the original draft.
+  // Write the new source and replacement images together.
   function characterSourceForReplacedPackage(file) {
     return { kind: "purupuru", fileName: String(file?.name || "") || null };
   }
@@ -2214,8 +2211,8 @@
       setEditStatus(busyReason);
       return false;
     }
-    // 置き換える相手は、読み込みを始めた時のキャラに決める。読み込みの間は切り替え・追加・複製・削除を止める
-    // （止めないと、読み込みの途中で切り替えた先のキャラを置き換えてしまう）。
+    // Replace the character that was active when import began. Block switching, adding, duplicating, and deleting
+    // during import so a character selected midway through is not replaced instead.
     const targetCharacterId = characterLibraryReady ? activeCharacterId : null;
     characterPackageLoadActive = true;
     if (targetCharacterId) updateCharacterSwitcherDisabled(true);
@@ -2223,17 +2220,17 @@
       const targetRecord = targetCharacterId ? await getCharacterProfile(targetCharacterId).catch(() => null) : null;
       const parsed = await parsePuruPuruPackageBlob(file, file.name);
       if (targetCharacterId && activeCharacterId !== targetCharacterId) {
-        throw new Error("読み込みの間にキャラが変わったため、置き換えを中止しました。");
+        throw new Error("The character changed during import, so the replacement was canceled.");
       }
-      const ok = await applyParsedPuruPuruPackage(parsed, `.purupuru を読み込みました: ${file.name}`);
+      const ok = await applyParsedPuruPuruPackage(parsed, `Imported .purupuru: ${file.name}`);
       if (ok) {
         tryRememberAllSettingsPayload(buildAllSettingsPayload({ includeItemImages: false }));
-        // TODO: 要確認 - キャラ3専用の前髪の付け根の追従（frontHairRootFollowAmount）は由来で決めているため、
-        // キャラ3の .purupuru で置き換えても外れる（.purupuru から追加したキャラと同じ扱い）。
-        // 追従を設定として .purupuru に持たせるかは、作者の判断を待つ。
+        // Character 3 gets frontHairRootFollowAmount from its source, so importing its .purupuru
+        // as a replacement removes that behavior, just as when adding a character from .purupuru.
+        // Whether to persist this behavior as a .purupuru setting remains undecided.
         activeCharacterSourceKind = "purupuru";
         if (targetCharacterId) {
-          // 同梱のキャラ2・3を置き換えた時は、削除した時と同じく、次の起動で同梱のキャラを足し直さない。
+          // As with deletion, do not re-add bundled Character 2 or 3 at startup after replacing it.
           rememberDeletedAutoCharacterSourceKind(managedDemoAvatarSourceKindForProfile(targetRecord) || targetRecord?.source?.kind);
           pendingCharacterSourceUpdate = { characterId: targetCharacterId, source: characterSourceForReplacedPackage(file) };
         }
@@ -2249,13 +2246,13 @@
       }
       return ok;
     } catch (error) {
-      console.warn(".purupuru 読み込みに失敗しました。", error);
-      setEditStatus(error instanceof Error ? error.message : ".purupuru 読み込みに失敗しました。");
+      console.warn("Could not import the .purupuru file.", error);
+      setEditStatus(error instanceof Error ? error.message : "Could not import the .purupuru file.");
       return false;
     } finally {
       characterPackageLoadActive = false;
-      // 読み込みの間に来た自動保存は、保存せずに戻っている。読み込みに失敗した時（画面は元のまま）や、
-      // 置き換えの保存に失敗した時も、変更を保存しないまま残さないよう、自動保存をかけ直す。
+      // Autosaves triggered during import did not write anything. Reschedule autosave if import fails
+      // or the replacement cannot be saved, so changes are not left unsaved.
       if (activeCharacterHasPendingSave()) scheduleActiveCharacterAutosave("purupuru-load-finished");
       if (targetCharacterId) {
         updateCharacterSwitcherDisabled(false);
@@ -2265,13 +2262,13 @@
   }
 
   function normalizeBaselineSettings(value) {
-    // Phase 4: 古いファイルや形式不正の baseline は null へ正規化する。
-    // 旧形式（payload 全体を保持）で value.payload.state に state が入っていた場合も移行する。
+    // Phase 4: Normalize missing or invalid baselines to null.
+    // Also migrate the older format, which stored the whole payload under value.payload.
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     const state = value.state || value.payload?.state;
     if (!state || typeof state !== "object" || Array.isArray(state)) return null;
     return {
-      label: String(value.label || "基準値"),
+      label: String(value.label || "Baseline"),
       createdAt: String(value.createdAt || new Date().toISOString()),
       state: { ...state },
     };
@@ -2279,17 +2276,17 @@
 
   function loadedSettingsStatusText(statusText) {
     const itemCount = itemLayers.length;
-    return `${statusText} 可動範囲: 左${state.rangeLeft}%/右${state.rangeRight}%/上${state.rangeUp}%/下${state.rangeDown}%、顔の立体感: ${state.faceTurnDepth}%、斜め向き: ${state.faceTurnVertical}%、PNGアイテム: ${itemCount}個`;
+    return `${statusText} Motion range: left ${state.rangeLeft}%, right ${state.rangeRight}%, up ${state.rangeUp}%, down ${state.rangeDown}%; face depth: ${state.faceTurnDepth}%; diagonal turn: ${state.faceTurnVertical}%; PNG items: ${itemCount}`;
   }
 
-  async function applyAllSettingsPayload(saved, statusText = "全設定を読み込みました。") {
+  async function applyAllSettingsPayload(saved, statusText = "Loaded all settings.") {
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
-      throw new Error("設定ファイルの形式が正しくありません。");
+      throw new Error("Invalid settings file format.");
     }
     const savedState = saved.state ?? saved;
     applyAllSettingsState(savedState);
-    // PNGアイテムの復元は画像デコード待ちになるため、先にスライダー/ボタンへ設定値を反映する。
-    // これにより「顔向き」「可動範囲」「顔の立体感」などは、アイテム復元の完了を待たずに変わる。
+    // Update sliders and buttons before awaiting PNG decoding, so face turn, motion range,
+    // and face depth update without waiting for items to finish loading.
     syncAllSettingControls();
     applyOutputSettingsPayload(saved.outputSettings);
     if (saved.deformers) mergeSavedDeformers(saved.deformers);
@@ -2298,31 +2295,31 @@
     } else {
       faceCenterRaw = null;
     }
-    if (saved.eyeSetup) applyEyeSetupPayload(saved.eyeSetup, "全設定から瞳位置・範囲サイズ・回転を読み込みました。");
+    if (saved.eyeSetup) applyEyeSetupPayload(saved.eyeSetup, "Loaded pupil positions, range sizes, and rotation from settings.");
     if (saved.faceDepthSetup) {
-      applyFaceDepthSetupPayload(saved.faceDepthSetup, "全設定から顔奥行き点を読み込みました。");
+      applyFaceDepthSetupPayload(saved.faceDepthSetup, "Loaded face depth points from settings.");
     } else {
       faceDepthAnchorsRaw = null;
     }
     if (saved.neckPivotSetup) {
-      applyNeckPivotSetupPayload(saved.neckPivotSetup, "全設定から首支点を読み込みました。");
+      applyNeckPivotSetupPayload(saved.neckPivotSetup, "Loaded the neck pivot from settings.");
     } else {
       neckPivotRaw = null;
     }
     if (saved.hairBundleSetup) {
-      applyHairBundleSetupPayload(saved.hairBundleSetup, "全設定から髪束ラインを読み込みました。");
+      applyHairBundleSetupPayload(saved.hairBundleSetup, "Loaded hair guides from settings.");
     } else {
       setHairBundleRigRaw(null);
     }
     if (saved.highlightSetup) {
-      applyHighlightSetupPayload(saved.highlightSetup, "全設定からハイライト位置を読み込みました。");
+      applyHighlightSetupPayload(saved.highlightSetup, "Loaded highlight positions from settings.");
     } else {
       highlightPointsRaw = null;
       subHighlightPointsRaw = null;
     }
     await restoreItemLayers(saved.itemLayers, saved.activeItemLayerId);
-    // item復元などの非同期処理後にも、保存stateをもう一度適用してUIへ強制同期する。
-    // 読み込み後に可動範囲・顔向き系スライダーが初期値へ見える事故を防ぐ。
+    // Reapply the saved state after asynchronous work such as restoring items to sync the controls.
+    // This prevents motion range and face turn sliders from appearing to reset after loading.
     applyAllSettingsState(savedState);
     state.editMode = false;
     state.eyeSetupMode = false;
@@ -2347,8 +2344,8 @@
     setPreviewTarget(0, 0);
     state.angleX = 0;
     state.angleY = 0;
-    // Phase 4: baseline は syncAllSettingControls()(とその末尾の updateAllChangedBadges) より前に復元する。
-    // 古いファイルは baselineSettings を持たないため null になる（前キャラの baseline を引き継がない）。
+    // Phase 4: Restore the baseline before syncAllSettingControls refreshes the changed indicators.
+    // Older files have no baselineSettings; use null rather than carrying over the previous character's baseline.
     baselineSettings = normalizeBaselineSettings(saved.baselineSettings);
     syncAllSettingControls();
     clearHairTintCache();
@@ -2361,23 +2358,23 @@
 
   async function loadAllSettings() {
     if (ui.allSettingsFileInput) {
-      // 同じ .purupuru を続けて選び直しても change イベントが必ず発火するようにする。
+      // Ensure selecting the same .purupuru twice still fires a change event.
       ui.allSettingsFileInput.value = "";
       ui.allSettingsFileInput.click();
       return true;
     }
     const saved = safeGetSettingsJson(ALL_SETTINGS_STORAGE_KEY, () => {
-      setEditStatus("ブラウザ内の控えの読み込みに失敗しました。");
+      setEditStatus("Could not load the backup from browser storage.");
     });
     if (!saved) {
-      setEditStatus("読み込む設定ファイルを選択できませんでした。");
+      setEditStatus("Could not select a settings file to load.");
       return false;
     }
     try {
-      return await applyAllSettingsPayload(saved, "ブラウザ内の控えから全設定を読み込みました。");
+      return await applyAllSettingsPayload(saved, "Loaded all settings from the browser backup.");
     } catch (error) {
-      console.warn("全設定の読み込みに失敗しました。", error);
-      setEditStatus("全設定の読み込みに失敗しました。");
+      console.warn("Could not load all settings.", error);
+      setEditStatus("Could not load all settings.");
       return false;
     }
   }
@@ -2388,7 +2385,7 @@
     if (name.endsWith(".purupuru")) {
       return loadPuruPuruPackageFromFile(file);
     }
-    setEditStatus("読み込みは .purupuru ファイルだけ対応しています。");
+    setEditStatus("Only .purupuru files can be imported.");
     return false;
   }
 
@@ -2467,14 +2464,14 @@
     };
     const next = itemMutationChain.then(run, run);
     itemMutationChain = next.catch((error) => {
-      console.warn("アイテム処理キューでエラーが発生しました。", error);
+      console.warn("Item processing queue failed.", error);
     });
     return next;
   }
 
   function blockItemMutationWhileActive() {
     if (!itemMutationActive) return false;
-    setItemStatus("PNGアイテムを処理中です。完了してから操作してください。");
+    setItemStatus("Processing PNG items. Wait for processing to finish before continuing.");
     return true;
   }
 
@@ -2498,23 +2495,23 @@
     return match ? `${PNG_DATA_URL_PREFIX}${match[1].replace(/\s/g, "")}` : "";
   }
 
-  function validatePngDataUrl(src, name = "PNGアイテム", maxLength = Infinity) {
+  function validatePngDataUrl(src, name = "PNG item", maxLength = Infinity) {
     const raw = String(src || "");
     if (raw.length > maxLength) {
-      throw new Error(`${name} の画像データが大きすぎます。`);
+      throw new Error(`${name} image data is too large.`);
     }
     const normalized = normalizePngDataUrl(raw);
     if (normalized.length > maxLength) {
-      throw new Error(`${name} の画像データが大きすぎます。`);
+      throw new Error(`${name} image data is too large.`);
     }
     const base64 = normalized.slice(PNG_DATA_URL_PREFIX.length);
     if (!normalized.startsWith(PNG_DATA_URL_PREFIX) || !base64.startsWith(PNG_BASE64_SIGNATURE)) {
-      throw new Error(`${name} はPNG画像データではありません。`);
+      throw new Error(`${name} is not PNG image data.`);
     }
     return `${PNG_DATA_URL_PREFIX}${base64}`;
   }
 
-  function validateItemImageDimensions(image, name = "PNGアイテム") {
+  function validateItemImageDimensions(image, name = "PNG item") {
     const width = image?.naturalWidth || image?.width || 0;
     const height = image?.naturalHeight || image?.height || 0;
     if (
@@ -2524,20 +2521,19 @@
       height > MAX_ITEM_IMAGE_EDGE ||
       width * height > MAX_ITEM_IMAGE_PIXELS
     ) {
-      const maxPixelsText = `${Math.floor(MAX_ITEM_IMAGE_PIXELS / 10000)}万`;
-      throw new Error(`${name} は画像サイズが大きすぎます。長辺${MAX_ITEM_IMAGE_EDGE}px以内・合計${maxPixelsText}画素以内のPNGを選んでください。`);
+      throw new Error(`${name} image dimensions are too large. Choose a PNG no larger than ${MAX_ITEM_IMAGE_EDGE}px on either side and ${MAX_ITEM_IMAGE_PIXELS} pixels in total.`);
     }
   }
 
-  function canvasToPngDataUrl(canvas, name = "PNGアイテム") {
+  function canvasToPngDataUrl(canvas, name = "PNG item") {
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
         if (!blob) {
-          reject(new Error(`${name} の透明余白トリミングに失敗しました。`));
+          reject(new Error(`Could not trim transparent margins from ${name}.`));
           return;
         }
         const reader = new FileReader();
-        reader.onerror = () => reject(new Error(`${name} の透明余白トリミング結果を読み込めませんでした。`));
+        reader.onerror = () => reject(new Error(`Could not read ${name} after trimming transparent margins.`));
         reader.onload = () => {
           try {
             resolve(validatePngDataUrl(reader.result, name));
@@ -2550,8 +2546,8 @@
     });
   }
 
-  // Data URL を戻さずに、base64 の長さから PNG のバイト数を出す。最大の寸法の画像では描き直しが数十 MB になり、
-  // 戻すと、まだ残っているキャンバスと画素の上に同じ大きさの領域を 2 つ余分に取ってしまう。
+  // Calculate PNG byte size from base64 length without decoding the data URL. Redrawing large images can
+  // produce tens of MB, and decoding would allocate two more buffers while the canvas and pixels are still live.
   function pngDataUrlByteLength(dataUrl) {
     const raw = String(dataUrl || "");
     const comma = raw.indexOf(",");
@@ -2565,7 +2561,7 @@
     return pngDataUrlByteLength(dataUrl) <= MAX_ITEM_IMAGE_FILE_SIZE;
   }
 
-  async function trimTransparentItemImage(image, src, name = "PNGアイテム") {
+  async function trimTransparentItemImage(image, src, name = "PNG item") {
     const width = image?.naturalWidth || image?.width || 0;
     const height = image?.naturalHeight || image?.height || 0;
     if (width <= 0 || height <= 0) return { image, src, trimmed: false };
@@ -2609,8 +2605,8 @@
     trimmedCtx.drawImage(canvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
 
     const trimmedSrc = await canvasToPngDataUrl(trimmedCanvas, name);
-    // 描き直した PNG は元より大きくなることがある（減色 PNG は数倍）。取り込みの上限を越える時は、
-    // 取り込みで 3MB 以下と確かめた元の PNG を使う。越えたまま保存すると、書き出した .purupuru が読めなくなる。
+    // A redrawn PNG can be larger than the original, especially if indexed. If it exceeds the import limit,
+    // keep the original PNG, already verified at 3 MB or less, so the exported .purupuru remains readable.
     if (!trimmedItemFitsImportLimit(trimmedSrc)) return { image, src, trimmed: false };
     const trimmedImage = await loadItemImageFromSrc(trimmedSrc, name);
     return {
@@ -2624,7 +2620,7 @@
     };
   }
 
-  function loadItemImageFromSrc(src, name = "PNGアイテム") {
+  function loadItemImageFromSrc(src, name = "PNG item") {
     return new Promise((resolve, reject) => {
       let normalized = "";
       try {
@@ -2642,7 +2638,7 @@
           reject(error);
         }
       };
-      image.onerror = () => reject(new Error(`${name} を画像として読み込めませんでした。`));
+      image.onerror = () => reject(new Error(`Could not load ${name} as an image.`));
       image.src = normalized;
     });
   }
@@ -2650,15 +2646,15 @@
   function loadItemImageFromFile(file) {
     return new Promise((resolve, reject) => {
       if (!isPngFile(file)) {
-        reject(new Error(`${file?.name || "選択ファイル"} はPNGではありません。`));
+        reject(new Error(`${file?.name || "Selected file"} is not a PNG.`));
         return;
       }
       if (file.size > MAX_ITEM_IMAGE_FILE_SIZE) {
-        reject(new Error(`${file.name} は3MBを超えています。`));
+        reject(new Error(`${file.name} exceeds 3 MB.`));
         return;
       }
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error(`${file.name} を読み込めませんでした。`));
+      reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
       reader.onload = () => {
         let src = "";
         try {
@@ -2677,7 +2673,7 @@
             reject(error);
           }
         };
-        image.onerror = () => reject(new Error(`${file.name} を画像として読み込めませんでした。`));
+        image.onerror = () => reject(new Error(`Could not load ${file.name} as an image.`));
         image.src = src;
       };
       reader.readAsDataURL(file);
@@ -2693,8 +2689,8 @@
   }
 
   function initializeNewItemLayerPlacement(layer) {
-    // 追加直後は中央に置く。巨大な透明キャンバス素材は見た目と当たり判定が重くなるため、
-    // 新規追加時だけ透明余白トリミング済み画像をキャラ枠に収まる初期サイズへ縮小する。
+    // Center new items. Large transparent canvases make rendering and hit testing expensive,
+    // so only on insertion, resize trimmed images to fit within the avatar bounds.
     layer.scale = initialItemScaleForImage(layer.image);
     layer.x = ITEM_LAYER_DEFAULTS.x;
     layer.y = ITEM_LAYER_DEFAULTS.y;
@@ -2708,7 +2704,7 @@
   async function loadItemFilesNow(rawFiles) {
     const pngFiles = rawFiles.filter((file) => isPngFile(file));
     if (!pngFiles.length) {
-      if (rawFiles.length) setItemStatus("PNGファイルだけ追加できます。");
+      if (rawFiles.length) setItemStatus("Only PNG files can be added.");
       return;
     }
 
@@ -2716,7 +2712,7 @@
     let optimizedCount = 0;
     for (const file of pngFiles) {
       if (itemLayers.length >= MAX_ITEM_LAYER_COUNT) {
-        setItemStatus(`PNGアイテムは最大${MAX_ITEM_LAYER_COUNT}個までです。`);
+        setItemStatus(`You can add up to ${MAX_ITEM_LAYER_COUNT} PNG items.`);
         break;
       }
       try {
@@ -2736,16 +2732,16 @@
         nextItemLayerId += 1;
         created.push(layer);
       } catch (error) {
-        console.warn("PNGアイテムの追加に失敗しました。", error);
-        setItemStatus(error instanceof Error ? error.message : "PNGアイテムの追加に失敗しました。");
+        console.warn("Could not add PNG items.", error);
+        setItemStatus(error instanceof Error ? error.message : "Could not add PNG items.");
       }
     }
 
     if (created.length) {
       activeItemLayerId = created[created.length - 1].id;
       itemHandleVisible = true;
-      const optimizeText = optimizedCount ? " 透明余白と初期サイズを自動調整しました。" : "";
-      setItemStatus(`${created.length}個のPNGアイテムを追加しました。${optimizeText}.purupuru に画像込みで保存できます。`);
+      const optimizeText = optimizedCount ? " Transparent margins and initial size were adjusted automatically." : "";
+      setItemStatus(`Added ${created.length} PNG ${created.length === 1 ? "item" : "items"}.${optimizeText} Use Save .purupuru with images to keep them.`);
       updateItemLayerUi();
       markActiveCharacterDirty("itemImages", "item-add");
     }
@@ -2757,7 +2753,7 @@
     if (!itemLayers.length) {
       const empty = document.createElement("p");
       empty.className = "small-note";
-      empty.textContent = "まだ追加アイテムがありません。";
+      empty.textContent = "No items added yet.";
       ui.itemLayerList.append(empty);
       return;
     }
@@ -2792,22 +2788,22 @@
       sub.textContent = [
         itemSlotInfo(layer.slot).label,
         `${Math.round(layer.scale)}%`,
-        layer.deformFollowEnabled && itemLayerSupportsDeformFollow(layer) ? "変形連動" : null,
-        itemLayerDepthFollowActive(layer) ? "深度演出" : null,
-        layer.visible ? null : "非表示",
-        layer.locked ? "ロック中" : null,
+        layer.deformFollowEnabled && itemLayerSupportsDeformFollow(layer) ? "Follows deformation" : null,
+        itemLayerDepthFollowActive(layer) ? "Depth effect" : null,
+        layer.visible ? null : "Hidden",
+        layer.locked ? "Locked" : null,
       ].filter(Boolean).join(" / ");
       meta.append(sub);
 
       const actions = document.createElement("div");
       actions.className = "item-actions";
       const actionDefs = [
-        ["vis", layer.visible ? "👁" : "−", "表示/非表示"],
-        ["lock", layer.locked ? "🔒" : "🔓", "ロック"],
-        ["dup", "⧉", "複製"],
-        ["up", "↑", "上へ"],
-        ["down", "↓", "下へ"],
-        ["delete", "×", "削除"],
+        ["vis", layer.visible ? "👁" : "−", "Show/hide"],
+        ["lock", layer.locked ? "🔒" : "🔓", "Lock"],
+        ["dup", "⧉", "Duplicate"],
+        ["up", "↑", "Move up"],
+        ["down", "↓", "Move down"],
+        ["delete", "×", "Delete"],
       ];
       actionDefs.forEach(([action, text, title]) => {
         const button = document.createElement("button");
@@ -2815,7 +2811,7 @@
         button.type = "button";
         button.dataset.act = action;
         button.title = title;
-        button.setAttribute("aria-label", `${layer.name} の${title}`);
+        button.setAttribute("aria-label", `${title}: ${layer.name}`);
         button.textContent = text;
         actions.append(button);
       });
@@ -2835,11 +2831,11 @@
     if (activeLayer?.locked) itemHandleVisible = false;
     if (rebuildList) renderItemLayerList(activeLayer);
 
-    const countText = itemLayers.length ? `${itemLayers.length}個` : "0個";
-    if (ui.itemFileReadout) ui.itemFileReadout.textContent = itemLayers.length ? `${itemLayers.length}個追加` : "未追加";
+    const countText = `${itemLayers.length}`;
+    if (ui.itemFileReadout) ui.itemFileReadout.textContent = itemLayers.length ? `${countText} added` : "None added";
     if (ui.itemLayerReadout) ui.itemLayerReadout.textContent = countText;
     if (ui.itemSelectedReadout) {
-      ui.itemSelectedReadout.textContent = activeLayer ? `${activeLayer.label}${activeLayer.locked ? "（ロック中）" : ""}` : "未選択";
+      ui.itemSelectedReadout.textContent = activeLayer ? `${activeLayer.label}${activeLayer.locked ? " (locked)" : ""}` : "None selected";
     }
     itemLayerControls().forEach((control) => {
       control.disabled = itemMutationActive || !activeLayer || Boolean(activeLayer.locked);
@@ -2911,7 +2907,7 @@
       itemDrag = null;
       itemHandleVisible = Boolean(activeItemLayerId);
     }
-    setItemStatus("選択アイテムを削除しました。");
+    setItemStatus("Deleted the selected item.");
     updateItemLayerUi();
     markActiveCharacterDirty("itemImages", "item-delete");
   }
@@ -2919,12 +2915,12 @@
   function deleteAllItemLayers() {
     if (blockItemMutationWhileActive()) return;
     if (!itemLayers.length) return;
-    if (!window.confirm("追加アイテムを全削除しますか？ロック中のアイテムも削除されます。")) return;
+    if (!window.confirm("Delete all added items, including locked items?")) return;
     itemLayers.length = 0;
     activeItemLayerId = null;
     itemDrag = null;
     itemHandleVisible = false;
-    setItemStatus("追加アイテムを全削除しました。");
+    setItemStatus("Deleted all added items.");
     updateItemLayerUi();
     markActiveCharacterDirty("itemImages", "item-delete-all");
   }
@@ -2934,7 +2930,7 @@
     const sourceIndex = itemLayers.findIndex((layer) => layer.id === id);
     if (sourceIndex < 0 || itemLayers[sourceIndex].locked) return;
     if (itemLayers.length >= MAX_ITEM_LAYER_COUNT) {
-      setItemStatus(`PNGアイテムは最大${MAX_ITEM_LAYER_COUNT}個までです。`);
+      setItemStatus(`You can add up to ${MAX_ITEM_LAYER_COUNT} PNG items.`);
       return;
     }
     const source = itemLayers[sourceIndex];
@@ -2952,7 +2948,7 @@
     nextItemLayerId += 1;
     activeItemLayerId = layer.id;
     itemHandleVisible = true;
-    setItemStatus("PNGアイテムを複製しました。");
+    setItemStatus("Duplicated the PNG item.");
     updateItemLayerUi();
     markActiveCharacterDirty("itemImages", "item-duplicate");
   }
@@ -3038,7 +3034,7 @@
     updateItemLayerUi();
     const failedCount = settled.length - restored.length;
     if (failedCount > 0) {
-      setItemStatus(`${failedCount}個のPNGアイテムを読み込めなかったためスキップしました。`);
+      setItemStatus(`Skipped ${failedCount} PNG ${failedCount === 1 ? "item" : "items"} that could not be loaded.`);
     }
   }
 
@@ -3066,7 +3062,7 @@
     try {
       localStorage.setItem(OBS_PRESET_STORAGE_KEY, normalizeObsPresetKey(key));
     } catch {
-      // localStorageが使えない環境では、現在のページ内状態だけで続行する。
+      // If localStorage is unavailable, keep the state on the current page only.
     }
   }
 
@@ -3106,7 +3102,7 @@
       button.setAttribute("aria-pressed", String(active));
     });
     if (ui.obsPresetHint) {
-      ui.obsPresetHint.textContent = `選択中: ${preset.label} / OBS ${preset.width}x${preset.height} / 表示${preset.fps}fps / 送信${preset.sendFps}fps`;
+      ui.obsPresetHint.textContent = `Selected: ${preset.label} / OBS ${preset.width}x${preset.height} / Display ${preset.fps} fps / Send ${preset.sendFps} fps`;
     }
   }
 
@@ -3118,7 +3114,7 @@
     updateObsUrlPreview();
     if (announce) {
       const preset = currentObsPreset();
-      setObsStatus(`${preset.label}プリセットをOBSへ反映しました。`);
+      setObsStatus(`Applied the ${preset.label} preset to OBS.`);
     }
   }
 
@@ -3132,7 +3128,7 @@
       });
       return response.ok;
     } catch (error) {
-      console.warn("OBSプリセット共有に失敗しました。", error);
+      console.warn("Could not share the OBS preset.", error);
       return false;
     }
   }
@@ -3144,12 +3140,12 @@
     updateObsUrlPreview();
     if (push) {
       pushObsConfig().then((ok) => {
-        if (!ok) setObsStatus("OBSプリセット共有に失敗しました。ローカルサーバー経由で開いているか確認してください。");
+        if (!ok) setObsStatus("Could not share the OBS preset. Make sure the app is open through the local server.");
       });
     }
     if (announce) {
       const preset = currentObsPreset();
-      setObsStatus(`${preset.label}プリセットを選択しました。OBS URLの貼り直しは不要です。推奨 ${preset.width}x${preset.height} / ${preset.fps}fps`);
+      setObsStatus(`Selected the ${preset.label} preset. The OBS URL stays the same. Recommended: ${preset.width}x${preset.height} at ${preset.fps} fps.`);
     }
   }
 
@@ -3159,11 +3155,11 @@
     const preset = currentObsPreset();
     try {
       await navigator.clipboard.writeText(url);
-      setObsStatus(`OBS用URLをコピーしました（${preset.label}）。OBS連携もONにしました。`);
-      setEditStatus("OBS用URLをコピーしました。");
+      setObsStatus(`Copied the OBS URL (${preset.label}) and enabled OBS integration.`);
+      setEditStatus("Copied the OBS URL.");
     } catch (error) {
-      setObsStatus(`クリップボードへコピーできませんでした。URL: ${url}`);
-      setEditStatus(`OBS用URL: ${url}`);
+      setObsStatus(`Could not copy to the clipboard. URL: ${url}`);
+      setEditStatus(`OBS URL: ${url}`);
     }
     return url;
   }
@@ -3186,7 +3182,7 @@
 
   function syncObsPublishButton() {
     if (!ui.obsPublishButton) return;
-    ui.obsPublishButton.textContent = `OBS連携 ${obsPublishEnabled ? "ON" : "OFF"}`;
+    ui.obsPublishButton.textContent = `OBS integration: ${obsPublishEnabled ? "On" : "Off"}`;
     ui.obsPublishButton.setAttribute("aria-pressed", String(obsPublishEnabled));
   }
 
@@ -3195,20 +3191,20 @@
     syncObsPublishButton();
     syncHiddenInputPump();
     const preset = currentObsPreset();
-    setObsStatus(obsPublishEnabled ? `OBS連携ON: ${preset.label}プリセットで${preset.sendFps}fps上限送信します。` : "OBS連携OFF");
+    setObsStatus(obsPublishEnabled ? `OBS integration is on. The ${preset.label} preset sends up to ${preset.sendFps} fps.` : "OBS integration is off.");
   }
 
   function requestToPromise(request) {
     return new Promise((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error("IndexedDB操作に失敗しました。"));
+      request.onerror = () => reject(request.error || new Error("IndexedDB operation failed."));
     });
   }
 
   function openCharacterProfileDb() {
     if (characterProfileDbPromise) return characterProfileDbPromise;
     if (!window.indexedDB) {
-      characterProfileDbPromise = Promise.reject(new Error("このブラウザではIndexedDBを使えません。"));
+      characterProfileDbPromise = Promise.reject(new Error("IndexedDB is unavailable in this browser."));
       return characterProfileDbPromise;
     }
     characterProfileDbPromise = new Promise((resolve, reject) => {
@@ -3236,8 +3232,8 @@
         settled = true;
         resolve(request.result);
       };
-      request.onerror = () => failOpen(request.error || new Error("キャラライブラリDBを開けませんでした。"));
-      request.onblocked = () => failOpen(new Error("キャラライブラリDBの更新がブロックされました。別タブで開いているぷるぷるPNGTuberを閉じて再読み込みしてください。"));
+      request.onerror = () => failOpen(request.error || new Error("Could not open the character library database."));
+      request.onblocked = () => failOpen(new Error("The character library update is blocked. Close PuruPuru PNGTuber in other tabs and reload this page."));
     });
     return characterProfileDbPromise;
   }
@@ -3282,7 +3278,7 @@
     try {
       return await globalThis.navigator?.storage?.estimate?.();
     } catch (error) {
-      console.warn("キャラ保存容量の推定に失敗しました。", error);
+      console.warn("Could not estimate storage for characters.", error);
       return null;
     }
   }
@@ -3294,7 +3290,7 @@
     const ratio = quota > 0 ? usage / quota : 0;
     if (usage < CHARACTER_STORAGE_WARNING_BYTES && ratio < CHARACTER_STORAGE_WARNING_USAGE_RATIO) return;
     characterStorageWarningShown = true;
-    const message = "ブラウザの保存容量が少なくなっています。不要なキャラを削除するか、画像込み .purupuru でバックアップしてください。";
+    const message = "Browser storage is running low. Delete unused characters or use Save .purupuru with images to back them up.";
     console.warn(message, { usage, quota });
     setEditStatus(message);
   }
@@ -3311,7 +3307,7 @@
     const profileList = await listCharacterProfiles().catch(() => characterProfilesCache);
     const isNewProfile = !profileList.some((profile) => String(profile.id) === String(storedRecord.id));
     if (isNewProfile && profileList.length >= MAX_CHARACTER_PROFILES) {
-      throw new Error(`キャラは最大${MAX_CHARACTER_PROFILES}件まで保存できます。不要なキャラを削除するか画像込み .purupuru でバックアップしてください。`);
+      throw new Error(`You can save up to ${MAX_CHARACTER_PROFILES} characters. Delete unused characters or use Save .purupuru with images to back them up.`);
     }
     warnIfCharacterStorageNearLimit(storageEstimate);
     const store = await characterStore("readwrite");
@@ -3336,7 +3332,7 @@
   function patchCharacterProfile(id, patch) {
     return enqueueCharacterProfileMutation(async () => {
       const current = await getCharacterProfile(id);
-      if (!current) throw new Error("キャラプロファイルが見つかりません。");
+      if (!current) throw new Error("Character profile not found.");
       return putCharacterProfileRecord({ ...current, ...patch, id: current.id });
     });
   }
@@ -3357,7 +3353,7 @@
       if (id) localStorage.setItem(ACTIVE_CHARACTER_STORAGE_KEY, String(id));
       else localStorage.removeItem(ACTIVE_CHARACTER_STORAGE_KEY);
     } catch {
-      // localStorageが使えない場合はページ内状態だけで続行する。
+      // If localStorage is unavailable, keep the state on the current page only.
     }
   }
 
@@ -3416,7 +3412,7 @@
     try {
       localStorage.setItem(DELETED_AUTO_CHARACTER_SOURCES_STORAGE_KEY, JSON.stringify([...deleted]));
     } catch {
-      // localStorageが使えない場合は、今回の削除だけ反映して続行する。
+      // If localStorage is unavailable, apply this deletion only and continue.
     }
   }
 
@@ -3460,7 +3456,7 @@
   }
 
   function updateCharacterSaveStatus(text = characterSaveStatusText) {
-    characterSaveStatusText = String(text || "保存済み");
+    characterSaveStatusText = String(text || "Saved");
     if (ui.activeCharacterSaveStatus) ui.activeCharacterSaveStatus.textContent = characterSaveStatusText;
   }
 
@@ -3494,14 +3490,14 @@
 
   function characterSourceLabel(source) {
     switch (source?.kind) {
-      case "purupuru": return "ファイル追加";
-      case "duplicate": return "複製";
-      case "default": return "初期キャラ";
-      case DRAWN_AVATAR_SOURCE_KIND: return "お絵描き";
+      case "purupuru": return "Imported";
+      case "duplicate": return "Copy";
+      case "default": return "Default character";
+      case DRAWN_AVATAR_SOURCE_KIND: return "Drawing avatar";
       case DEMO_AVATAR02_SOURCE_KIND:
       case DEMO_AVATAR03_SOURCE_KIND:
-        return "同梱キャラ";
-      default: return "保存済み";
+        return "Bundled character";
+      default: return "Saved";
     }
   }
 
@@ -3532,23 +3528,23 @@
     main.className = "character-card-main";
     const name = document.createElement("span");
     name.className = "character-card-name";
-    name.textContent = profile.name || "未設定キャラ";
+    name.textContent = profile.name || "Unnamed character";
     const meta = document.createElement("span");
     meta.className = "character-card-meta";
     meta.textContent = [characterSourceLabel(profile.source), formatCharacterUpdatedAt(profile.updatedAt)].filter(Boolean).join(" / ");
     main.append(name, meta);
     const badge = document.createElement("span");
     badge.className = "character-card-badge";
-    badge.textContent = profile.id === activeCharacterId ? "現在" : "切替";
+    badge.textContent = profile.id === activeCharacterId ? "Current" : "Switch";
     button.append(main, badge);
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.className = "ghost-button icon-button danger-button character-card-delete";
     deleteButton.dataset.characterDeleteId = profile.id;
-    deleteButton.title = canDelete ? "キャラを削除" : "最後のキャラは削除できません";
+    deleteButton.title = canDelete ? "Delete character" : "Cannot delete the last character";
     deleteButton.setAttribute("role", "menuitem");
-    deleteButton.setAttribute("aria-label", `${profile.name || "未設定キャラ"} を削除`);
+    deleteButton.setAttribute("aria-label", `Delete ${profile.name || "unnamed character"}`);
     deleteButton.disabled = !canDelete;
     deleteButton.textContent = "×";
 
@@ -3569,14 +3565,14 @@
     main.className = "character-card-main";
     const name = document.createElement("span");
     name.className = "character-card-name";
-    name.textContent = "追加する";
+    name.textContent = "Add character";
     const meta = document.createElement("span");
     meta.className = "character-card-meta";
-    meta.textContent = ".purupuruから新規キャラを追加";
+    meta.textContent = "Add a character from .purupuru";
     main.append(name, meta);
     const badge = document.createElement("span");
     badge.className = "character-card-badge";
-    badge.textContent = "空き";
+    badge.textContent = "Empty";
     button.append(placeholder, main, badge);
     return button;
   }
@@ -3585,14 +3581,14 @@
     if (!ui.characterSwitcher) return;
     const profiles = characterLibraryReady ? await listCharacterProfiles().catch(() => characterProfilesCache) : characterProfilesCache;
     const active = profiles.find((profile) => profile.id === activeCharacterId) || profiles[0] || null;
-    if (ui.activeCharacterName) ui.activeCharacterName.textContent = active?.name || "キャラ未設定";
+    if (ui.activeCharacterName) ui.activeCharacterName.textContent = active?.name || "No character selected";
     if (ui.activeCharacterThumb) {
       if (active?.thumbnailDataUrl) ui.activeCharacterThumb.src = active.thumbnailDataUrl;
       else ui.activeCharacterThumb.removeAttribute("src");
     }
     updateCharacterSaveStatus(characterSaveStatusText);
     if (ui.drawingAvatarEditButton) {
-      // 今のキャラは画面の種別で決める（置き換えの直後は、保存が終わるまで記録の由来が古いことがある）。
+      // Use the source shown on screen: after replacing a character, the record may be stale until it is saved.
       const activeSourceKind = active && active.id === activeCharacterId ? activeCharacterSourceKind : active?.source?.kind;
       const canEditDrawn = activeSourceKind === DRAWN_AVATAR_SOURCE_KIND;
       ui.drawingAvatarEditButton.hidden = !canEditDrawn;
@@ -3606,10 +3602,10 @@
   }
 
   function showCharacterLibraryUnavailableMessage(error) {
-    updateCharacterSaveStatus("保存不可");
-    if (ui.activeCharacterName) ui.activeCharacterName.textContent = "キャラ管理OFF";
+    updateCharacterSaveStatus("Saving unavailable");
+    if (ui.activeCharacterName) ui.activeCharacterName.textContent = "Character library unavailable";
     updateCharacterSwitcherDisabled(true);
-    setEditStatus(error instanceof Error ? error.message : "キャラ管理を初期化できませんでした。");
+    setEditStatus(error instanceof Error ? error.message : "Could not initialize the character library.");
   }
 
   function thumbnailCanvasSize(width, height) {
@@ -3619,7 +3615,7 @@
     return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) };
   }
 
-  async function canvasToThumbnailDataUrl(sourceCanvas, name = "キャラサムネイル") {
+  async function canvasToThumbnailDataUrl(sourceCanvas, name = "Character thumbnail") {
     const sourceWidth = sourceCanvas?.naturalWidth || sourceCanvas?.width || 0;
     const sourceHeight = sourceCanvas?.naturalHeight || sourceCanvas?.height || 0;
     if (sourceWidth <= 0 || sourceHeight <= 0) return "";
@@ -3638,10 +3634,10 @@
 
   async function captureCharacterThumbnailDataUrl() {
     if (!canvas?.toBlob) return "";
-    return canvasToThumbnailDataUrl(canvas, "キャラサムネイル");
+    return canvasToThumbnailDataUrl(canvas, "Character thumbnail");
   }
 
-  async function buildAvatarCompositeThumbnailDataUrl(loadedImages, name = "キャラサムネイル") {
+  async function buildAvatarCompositeThumbnailDataUrl(loadedImages, name = "Character thumbnail") {
     const face =
       loadedImages?.eyesOpenMouthClosed ||
       loadedImages?.eyesOpenMouthHalf ||
@@ -3700,13 +3696,13 @@
     return stripped;
   }
 
-  // 今の画面の画像の組を、待つ前にまとめて写し取る（寸法もここで確かめる）。
-  // 1 枚ずつ待ちながら images を読むと、途中で置き換え・切り替えが起きた時に、別のキャラの画像が混ざる。
+  // Capture the current avatar images and check their dimensions before awaiting anything.
+  // Reading images across awaits could mix assets from different characters after a replacement or switch.
   function snapshotAvatarImageSet() {
     const imageSet = {};
     for (const key of Object.keys(AVATAR_PACKAGE_ASSETS)) {
       const image = images[key];
-      if (!image) throw new Error(`キャラ素材が不足しています: ${key}`);
+      if (!image) throw new Error(`Missing avatar image: ${key}`);
       validateAvatarImageDimensions(image, key, { w: CROP.w, h: CROP.h });
       imageSet[key] = image;
     }
@@ -3726,7 +3722,7 @@
     const parts = [];
     for (const key of Object.keys(AVATAR_PACKAGE_ASSETS)) {
       const blob = avatarImageBlobs?.[key];
-      if (!blob) throw new Error(`キャラ素材が不足しています: ${key}`);
+      if (!blob) throw new Error(`Missing avatar image: ${key}`);
       const u8 = new Uint8Array(await blob.arrayBuffer());
       parts.push(`${key}:${u8.length}:${crc32(u8).toString(16)}`);
     }
@@ -3819,7 +3815,7 @@
       expectedAvatarSize = validateAvatarImageDimensions(image, key, expectedAvatarSize);
       loaded[key] = image;
     }
-    if (missing.length) throw new Error(`追加キャラ素材を読み込めません: ${missing.join(", ")}`);
+    if (missing.length) throw new Error(`Could not load images for the additional character: ${missing.join(", ")}`);
     return { loadedImages: loaded, size: expectedAvatarSize };
   }
 
@@ -3846,7 +3842,7 @@
     let itemImageBlobs = collectItemImageBlobsFromSettingsPayload(settingsPayload);
     settingsPayload = stripItemLayerSourcesFromSettingsPayload(settingsPayload);
     if (!settingsUrl) {
-      // 別キャラ素材に前キャラのPNGアイテムを混ぜない。
+      // Do not carry PNG items from the previous character into a different character.
       settingsPayload.itemLayers = [];
       settingsPayload.activeItemLayerId = null;
       itemImageBlobs = {};
@@ -3858,7 +3854,7 @@
     return {
       schemaVersion: 1,
       id: replaceId || createCharacterId(),
-      name: name || "キャラ2",
+      name: name || "Character 2",
       createdAt: createdAt || now,
       updatedAt: now,
       lastUsedAt: now,
@@ -3885,12 +3881,12 @@
 
   async function buildCharacterProfileRecordFromCurrentApp({
     id = createCharacterId(),
-    name = "新しいキャラ",
+    name = "New character",
     source = { kind: "current", fileName: null },
   } = {}) {
-    if (!imagesReady) throw new Error("キャラ素材の読み込みが完了していません。");
+    if (!imagesReady) throw new Error("Avatar images have not finished loading.");
     const now = new Date().toISOString();
-    // 設定・アイテム・画像・サムネイルは、待つ前に同じ時点の物を写し取る。
+    // Capture settings, items, images, and thumbnail together before the first await.
     const avatarImageSize = { width: CROP.w, height: CROP.h };
     const settingsPayload = buildAllSettingsPayload({ includeItemImages: false, includeBaseline: true });
     const itemImageBlobs = collectItemImageBlobsFromRuntime();
@@ -3921,7 +3917,7 @@
   async function buildCharacterProfileRecordFromPuruPuruFile(file) {
     const parsed = await parsePuruPuruPackageBlob(file, file.name);
     const now = new Date().toISOString();
-    const name = String(file.name || "読み込みキャラ").replace(/\.purupuru$/i, "") || "読み込みキャラ";
+    const name = String(file.name || "Imported character").replace(/\.purupuru$/i, "") || "Imported character";
     return {
       schemaVersion: 1,
       id: createCharacterId(),
@@ -4179,7 +4175,7 @@
     let expectedAvatarSize = null;
     for (const key of Object.keys(AVATAR_PACKAGE_ASSETS)) {
       const blob = record?.avatarImageBlobs?.[key];
-      if (!blob) throw new Error(`キャラ素材が不足しています: ${key}`);
+      if (!blob) throw new Error(`Missing avatar image: ${key}`);
       const image = await loadPngImageFromU8(new Uint8Array(await blob.arrayBuffer()), key);
       expectedAvatarSize = validateAvatarImageDimensions(image, key, expectedAvatarSize);
       loaded[key] = image;
@@ -4188,7 +4184,7 @@
   }
 
   async function applyCharacterProfileRecord(record, { preserveGlobalRuntime = true, skipActiveUpdate = false, isRollback = false } = {}) {
-    if (!record) throw new Error("キャラプロファイルが見つかりません。");
+    if (!record) throw new Error("Character profile not found.");
     const runtime = preserveGlobalRuntime ? captureGlobalRuntimeSettings() : null;
     const loadedAvatarImages = await loadAvatarImagesFromProfileRecord(record);
     const hydratedSettings = await hydrateProfileSettingsPayload(record);
@@ -4198,9 +4194,9 @@
       if (!hydratedSettings.deformers) deformers = createDefaultDeformers();
       const ok = await applyAllSettingsPayload(
         hydratedSettings,
-        isRollback ? "切り替え失敗のため元のキャラへ戻しました。" : `${record.name} に切り替えました。`
+        isRollback ? "Restored the previous character because the switch failed." : `Switched to ${record.name}.`
       );
-      if (!ok) throw new Error("キャラ設定の適用に失敗しました。");
+      if (!ok) throw new Error("Could not apply character settings.");
       if (runtime) restoreGlobalRuntimeSettings(runtime);
       if (!skipActiveUpdate) {
         activeCharacterId = record.id;
@@ -4236,11 +4232,11 @@
       markDirtyKey("settings");
       markDirtyKey("thumbnail");
     }
-    updateCharacterSaveStatus("未保存");
+    updateCharacterSaveStatus("Unsaved");
     scheduleActiveCharacterAutosave(reason);
   }
 
-  // ボタンの処理が false を返した時（何も変えなかった時）は、印を付けない。
+  // Do not mark the character dirty when a button action returns false without changing anything.
   function markActiveCharacterDirtyUnlessUnchanged(result, reason) {
     if (result === false) return;
     markActiveCharacterDirty("settings", reason);
@@ -4253,7 +4249,7 @@
     }, 1200);
   }
 
-  // 今のキャラに、保存を待っている変更があるか（未保存の印、または置き換えの由来の書き込み待ち）。
+  // Check for unsaved changes or a pending write of the replacement source.
   function activeCharacterHasPendingSave() {
     if (!characterLibraryReady || !activeCharacterId) return false;
     if (pendingCharacterSourceUpdate?.characterId === activeCharacterId) return true;
@@ -4269,17 +4265,17 @@
   } = {}) {
     if (!activeCharacterId || !characterLibraryReady) return false;
     if (characterSwitching && !allowDuringSwitch) return false;
-    // 置き換えの読み込み中は、画面が読み込み途中の状態のことがある。読み込みの最後にまとめて保存する。
+    // While a replacement is loading, the screen may be in an intermediate state. Save once the import finishes.
     if (characterPackageLoadActive && !allowDuringPackageLoad) return false;
     clearTimeout(characterAutosaveTimer);
     const saveCharacterId = activeCharacterId;
-    // 置き換えの由来は、置き換えた画像と同じ書き込みで保存する（別々だと、間で閉じた時に食い違う）。
+    // Write the replacement source and images together so closing the app cannot leave them out of sync.
     const sourceUpdate = pendingCharacterSourceUpdate?.characterId === saveCharacterId ? pendingCharacterSourceUpdate : null;
     const needsSave =
       forceSettings || forceAssets || Boolean(sourceUpdate) ||
       characterDirty.settings || characterDirty.avatarImages || characterDirty.itemImages || characterDirty.thumbnail;
     if (!needsSave) {
-      updateCharacterSaveStatus("保存済み");
+      updateCharacterSaveStatus("Saved");
       return true;
     }
     const dirtyAtStart = { ...characterDirty };
@@ -4292,9 +4288,9 @@
     };
     characterAutosavePromise = characterAutosavePromise.then(async () => {
       if (!saveCharacterId) return false;
-      updateCharacterSaveStatus("保存中…");
-      // 設定・アイテム・画像・サムネイルは、待つ前に同じ時点の物を写し取る
-      // （途中で置き換えなどが起きても、別の時点の物が混ざらないように）。
+      updateCharacterSaveStatus("Saving…");
+      // Capture settings, items, images, and thumbnail together before awaiting anything
+      // so a replacement during the save cannot mix data from different points in time.
       const patch = {
         updatedAt: new Date().toISOString(),
         avatarImageSize: { width: CROP.w, height: CROP.h },
@@ -4321,39 +4317,39 @@
           }
         }
         const stillDirty = Object.values(characterDirty).some(Boolean);
-        updateCharacterSaveStatus(stillDirty ? "未保存" : "保存済み");
+        updateCharacterSaveStatus(stillDirty ? "Unsaved" : "Saved");
         if (stillDirty) scheduleActiveCharacterAutosave(reason || "autosave-during-save");
       }
       await updateCharacterSwitcherUi();
       return true;
     }).catch(async (error) => {
-      console.warn("キャラ自動保存に失敗しました。", error, reason);
-      characterSaveFailureMessage = error instanceof Error && error.message ? error.message : "保存に失敗しました。";
-      updateCharacterSaveStatus("保存失敗");
+      console.warn("Character autosave failed.", error, reason);
+      characterSaveFailureMessage = error instanceof Error && error.message ? error.message : "Could not save changes.";
+      updateCharacterSaveStatus("Save failed");
       try {
         await patchCharacterProfile(saveCharacterId, { lastError: characterSaveFailureMessage });
       } catch {
-        // 保存失敗情報の保存にも失敗した場合はUI表示だけで続行する。
+        // If recording the save failure also fails, keep showing it in the UI.
       }
       return false;
     });
     return characterAutosavePromise;
   }
 
-  // 今のキャラの変更を保存できなかった時の案内。切り替え・複製を止めて、画面の内容を残したことを伝える。
+  // Explain that a failed save canceled the switch or duplication and left the current screen intact.
   function characterSaveFailedMessage(action) {
-    const reason = characterSaveFailureMessage ? `（${characterSaveFailureMessage.replace(/。$/, "")}）` : "";
-    return `今のキャラの変更を保存できなかったため、${action}を中止しました${reason}。画面の内容はそのまま残っています。「画像込み .purupuru 保存」でバックアップするか、不要なキャラを削除して容量を空けてから、もう一度試してください。`;
+    const reason = characterSaveFailureMessage ? ` (${characterSaveFailureMessage.replace(/\.$/, "")})` : "";
+    return `Could not save changes to the current character. Canceled ${action}${reason}. Your work is still on screen. Use Save .purupuru with images to back it up, or delete an unused character to free space, then try again.`;
   }
 
-  // 切り替え・置き換え・お絵描きの反映の途中は、画面の画像と設定が別のキャラの物で混ざっていることがある。
-  // その間は、書き出し・OBS への反映・別の置き換えを始めない（理由の文を返す。始めてよい時は ""）。
+  // Switching, replacing, or applying a drawing can temporarily mix images and settings from different characters.
+  // Block exports, OBS updates, and further replacements in that state, returning a reason or "" if allowed.
   function characterRuntimeBusyReason() {
     if (OBS_MODE) return "";
-    if (!characterLibraryReady && characterLibraryInitPending) return "キャラ管理の準備中です。少し待ってから、もう一度試してください。";
-    if (characterSwitching) return "キャラの切り替え中です。終わってから、もう一度試してください。";
-    if (characterPackageLoadActive) return ".purupuru の読み込み中です。終わってから、もう一度試してください。";
-    if (drawingAvatarFinishing) return "お絵描きキャラの反映中です。終わってから、もう一度試してください。";
+    if (!characterLibraryReady && characterLibraryInitPending) return "The character library is still starting. Wait a moment and try again.";
+    if (characterSwitching) return "A character switch is in progress. Wait for it to finish and try again.";
+    if (characterPackageLoadActive) return ".purupuru import is in progress. Wait for it to finish and try again.";
+    if (drawingAvatarFinishing) return "The drawing avatar is being applied. Wait for it to finish and try again.";
     return "";
   }
 
@@ -4365,9 +4361,9 @@
   }
 
   function prepareDrawingAvatarFinishInteractionState() {
-    // お絵描き完成は内部的に「新キャラへ切り替え」を行う。
-    // 既存の新キャラウィザードや各種セットアップが残っていると切り替え不可になり、
-    // 完成ボタンを押しても進まないように見えるため、完成前に競合する編集状態だけ閉じる。
+    // Finishing a drawing switches to the new character internally.
+    // Close only the conflicting editors first, so an open character wizard or setup panel
+    // does not block the switch and make the finish button appear unresponsive.
     if (characterWizard?.active) closeCharacterWizard({ restore: true });
     setActiveSetupTool(null);
     state.editMode = false;
@@ -4383,71 +4379,69 @@
     syncAllSettingControls();
   }
 
-  // 切り替え・追加・複製・削除を断った時の案内。断った理由が編集中・設定中でない時は、その理由を伝える。
+  // Prefer the actual blocker when a character operation is blocked for a reason other than editing or setup.
   function characterBlockedMessage(defaultMessage) {
-    if (characterPackageLoadActive) return ".purupuru の読み込み中です。終わってから、もう一度試してください。";
-    if (!OBS_MODE && !characterLibraryReady && characterLibraryInitPending) return "キャラ管理の準備中です。少し待ってから、もう一度試してください。";
-    if (characterSwitching) return "キャラの切り替え中です。終わってから、もう一度試してください。";
+    if (characterPackageLoadActive) return ".purupuru import is in progress. Wait for it to finish and try again.";
+    if (!OBS_MODE && !characterLibraryReady && characterLibraryInitPending) return "The character library is still starting. Wait a moment and try again.";
+    if (characterSwitching) return "A character switch is in progress. Wait for it to finish and try again.";
     return defaultMessage;
   }
 
   async function switchCharacterProfile(nextId) {
     if (!nextId || nextId === activeCharacterId) return true;
     if (!canSwitchCharacterNow()) {
-      characterSwitchFailureMessage = characterBlockedMessage("編集中・設定中はキャラを切り替えられません。編集を完了または中止してください。");
+      characterSwitchFailureMessage = characterBlockedMessage("Cannot switch characters during editing or setup. Finish or cancel editing first.");
       setEditStatus(characterSwitchFailureMessage);
       return false;
     }
     characterSwitchFailureMessage = "";
     characterSwitching = true;
     updateCharacterSwitcherDisabled(true);
-    updateCharacterSaveStatus("切り替え中…");
+    updateCharacterSaveStatus("Switching…");
     const previousId = activeCharacterId;
     let previousRecord = null;
     try {
       const saved = await flushActiveCharacterAutosave({ reason: "switch-before", forceSettings: true, allowDuringSwitch: true });
       if (previousId && !saved) {
-        // 保存できないまま切り替えると、画面にしかない変更（調整値・置き換えた画像など）が消える。
-        // 何も変えずに止め、未保存の印も残す（書き出しや保存のやり直しができるように）。
-        characterSwitchFailureMessage = characterSaveFailedMessage("切り替え");
-        updateCharacterSaveStatus("保存失敗");
+        // Switching after a failed save would lose adjustments or replacement images that exist only on screen.
+        // Stop without changing anything and leave the unsaved indicator so the user can export or retry.
+        characterSwitchFailureMessage = characterSaveFailedMessage("character switch");
+        updateCharacterSaveStatus("Save failed");
         setEditStatus(characterSwitchFailureMessage);
         return false;
       }
       previousRecord = previousId ? await getCharacterProfile(previousId) : null;
       const nextRecord = await getCharacterProfile(nextId);
-      if (!nextRecord) throw new Error("切り替え先キャラが見つかりません。");
-      // applyCharacterProfileRecord は内部で素材ロードと設定 hydrate を行い、
-      // いずれも状態を変異させる前（applyLoadedAvatarImages より手前）に実行されるため、
-      // ここで事前ロードしなくても素材不足・不正 PNG は変異前に fail-fast できる。
-      // 以前は同じ処理をここで先行実行しており、キャラ切り替えのたびに全 PNG デコードと
-      // アイテム Blob→DataURL 変換が二重に走っていたため削除した。
+      if (!nextRecord) throw new Error("The character to switch to was not found.");
+      // applyCharacterProfileRecord loads assets and hydrates settings before applyLoadedAvatarImages
+      // changes state, so missing or invalid PNGs fail before any mutation.
+      // Do not preload here; that would decode every PNG and convert each item blob to a data URL twice.
       await applyCharacterProfileRecord(nextRecord, { preserveGlobalRuntime: true });
       activeCharacterId = nextId;
       rememberActiveCharacterId(nextId);
       characterDirty = { settings: false, avatarImages: false, itemImages: false, thumbnail: false };
-      updateCharacterSaveStatus("保存済み");
+      updateCharacterSaveStatus("Saved");
       closeCharacterSwitcherMenu();
       await updateCharacterSwitcherUi();
-      setEditStatus(`${nextRecord.name} に切り替えました。`);
+      setEditStatus(`Switched to ${nextRecord.name}.`);
       return true;
     } catch (error) {
-      console.warn("キャラ切り替えに失敗しました。", error);
+      console.warn("Could not switch characters.", error);
       if (previousRecord) {
         try {
           await applyCharacterProfileRecord(previousRecord, { preserveGlobalRuntime: true, skipActiveUpdate: true, isRollback: true });
           activeCharacterId = previousId;
           rememberActiveCharacterId(previousId);
         } catch (rollbackError) {
-          console.error("元キャラへの復元にも失敗しました。", rollbackError);
-          characterSwitchFailureMessage = "キャラ切り替えに失敗し、元キャラへの復元にも失敗しました。";
+          console.error("Could not restore the previous character either.", rollbackError);
+          characterSwitchFailureMessage = "Could not switch characters or restore the previous character.";
           setEditStatus(characterSwitchFailureMessage);
           return false;
         }
       }
-      characterSwitchFailureMessage = error instanceof Error ? error.message : "キャラ切り替えに失敗しました。";
+      characterSwitchFailureMessage = error instanceof Error ? error.message : "Could not switch characters.";
       setEditStatus(characterSwitchFailureMessage);
-      updateCharacterSaveStatus("保存失敗");
+      updateCharacterSaveStatus("Save failed");
       return false;
     } finally {
       characterSwitching = false;
@@ -4459,25 +4453,25 @@
   async function addCharacterProfileFromFile(file) {
     if (!file) return false;
     if (!canSwitchCharacterNow()) {
-      setEditStatus(characterBlockedMessage("編集中・設定中はキャラを追加できません。編集を完了または中止してください。"));
+      setEditStatus(characterBlockedMessage("Cannot add a character during editing or setup. Finish or cancel editing first."));
       return false;
     }
     try {
       updateCharacterSwitcherDisabled(true);
-      updateCharacterSaveStatus("保存中…");
+      updateCharacterSaveStatus("Saving…");
       const record = await buildCharacterProfileRecordFromPuruPuruFile(file);
       await putCharacterProfile(record);
       if (!(await switchCharacterProfile(record.id))) {
-        // 追加はできている。切り替えられなかった理由（今のキャラを保存できない等）を、そのまま伝える。
-        setEditStatus(`${record.name} を追加しましたが、切り替えられませんでした。${characterSwitchFailureMessage}`);
+        // The add succeeded. Report why switching failed, such as a save failure on the active character.
+        setEditStatus(`Added ${record.name}, but could not switch to it. ${characterSwitchFailureMessage}`);
         return false;
       }
-      setEditStatus(`${record.name} を追加しました。`);
+      setEditStatus(`Added ${record.name}.`);
       return true;
     } catch (error) {
-      console.warn("キャラ追加に失敗しました。", error);
-      setEditStatus(error instanceof Error ? error.message : "キャラ追加に失敗しました。");
-      updateCharacterSaveStatus("保存失敗");
+      console.warn("Could not add the character.", error);
+      setEditStatus(error instanceof Error ? error.message : "Could not add the character.");
+      updateCharacterSaveStatus("Save failed");
       return false;
     } finally {
       updateCharacterSwitcherDisabled(false);
@@ -4488,25 +4482,25 @@
   async function duplicateActiveCharacterProfile() {
     if (!activeCharacterId) return false;
     if (!canSwitchCharacterNow()) {
-      setEditStatus(characterBlockedMessage("編集中・設定中はキャラを複製できません。編集を完了または中止してください。"));
+      setEditStatus(characterBlockedMessage("Cannot duplicate a character during editing or setup. Finish or cancel editing first."));
       return false;
     }
     try {
       updateCharacterSwitcherDisabled(true);
-      // 複製は保存済みの記録から作る。保存できなかったのに続けると、画面の変更が入っていない古い記録を複製し、
-      // そのコピーへ切り替えて画面の変更を失う。
+      // Duplication uses the saved record. Continuing after a failed save would copy an outdated record
+      // and switching to the copy would lose the changes on screen.
       if (!(await flushActiveCharacterAutosave({ reason: "duplicate-before", forceSettings: true, forceAssets: true }))) {
-        updateCharacterSaveStatus("保存失敗");
-        setEditStatus(characterSaveFailedMessage("複製"));
+        updateCharacterSaveStatus("Save failed");
+        setEditStatus(characterSaveFailedMessage("duplication"));
         return false;
       }
       const current = await getCharacterProfile(activeCharacterId);
-      if (!current) throw new Error("複製元キャラが見つかりません。");
+      if (!current) throw new Error("The character to duplicate was not found.");
       const now = new Date().toISOString();
       const copy = {
         ...current,
         id: createCharacterId(),
-        name: `${current.name || "キャラ"} のコピー`,
+        name: `${current.name || "Character"} copy`,
         createdAt: now,
         updatedAt: now,
         lastUsedAt: now,
@@ -4515,15 +4509,15 @@
       };
       await putCharacterProfile(copy);
       if (!(await switchCharacterProfile(copy.id))) {
-        setEditStatus(`${copy.name} を作成しましたが、切り替えられませんでした。${characterSwitchFailureMessage}`);
+        setEditStatus(`Created ${copy.name}, but could not switch to it. ${characterSwitchFailureMessage}`);
         return false;
       }
-      setEditStatus(`${copy.name} を作成しました。`);
+      setEditStatus(`Created ${copy.name}.`);
       return true;
     } catch (error) {
-      console.warn("キャラ複製に失敗しました。", error);
-      setEditStatus(error instanceof Error ? error.message : "キャラ複製に失敗しました。");
-      updateCharacterSaveStatus("保存失敗");
+      console.warn("Could not duplicate the character.", error);
+      setEditStatus(error instanceof Error ? error.message : "Could not duplicate the character.");
+      updateCharacterSaveStatus("Save failed");
       return false;
     } finally {
       updateCharacterSwitcherDisabled(false);
@@ -4535,25 +4529,25 @@
     const targetId = String(id || "");
     if (!targetId || !characterLibraryReady) return false;
     if (!canSwitchCharacterNow()) {
-      setEditStatus(characterBlockedMessage("編集中・設定中はキャラを削除できません。編集を完了または中止してください。"));
+      setEditStatus(characterBlockedMessage("Cannot delete a character during editing or setup. Finish or cancel editing first."));
       return false;
     }
 
     const profiles = await listCharacterProfiles().catch(() => characterProfilesCache);
     const target = profiles.find((profile) => profile.id === targetId);
     if (!target) {
-      setEditStatus("削除するキャラが見つかりません。");
+      setEditStatus("The character to delete was not found.");
       await updateCharacterSwitcherUi();
       return false;
     }
     if (profiles.length <= 1) {
-      setEditStatus("最後の1キャラは削除できません。先に別キャラを追加してください。");
+      setEditStatus("Cannot delete the last character. Add another character first.");
       await updateCharacterSwitcherUi();
       return false;
     }
 
-    const targetName = target.name || "未設定キャラ";
-    if (!window.confirm(`「${targetName}」を削除しますか？この操作は元に戻せません。必要なら先に画像込み .purupuru 保存してください。`)) {
+    const targetName = target.name || "Unnamed character";
+    if (!window.confirm(`Delete "${targetName}"? This cannot be undone. To keep a backup, use Save .purupuru with images first.`)) {
       return false;
     }
 
@@ -4563,14 +4557,14 @@
     try {
       updateCharacterSwitcherDisabled(true);
       characterSwitching = true;
-      updateCharacterSaveStatus("削除中…");
+      updateCharacterSaveStatus("Deleting…");
       if (deletingActive) {
         clearTimeout(characterAutosaveTimer);
         await characterAutosavePromise.catch(() => false);
         characterDirty = { settings: false, avatarImages: false, itemImages: false, thumbnail: false };
         if (pendingCharacterSourceUpdate?.characterId === targetId) pendingCharacterSourceUpdate = null;
         fallbackRecord = fallbackProfile ? await getCharacterProfile(fallbackProfile.id) : null;
-        if (!fallbackRecord) throw new Error("削除後に切り替えるキャラが見つかりません。");
+        if (!fallbackRecord) throw new Error("No character was found to switch to after deletion.");
       } else {
         await flushActiveCharacterAutosave({ reason: "delete-before", forceSettings: true, allowDuringSwitch: true });
       }
@@ -4584,15 +4578,15 @@
         activeCharacterSourceKind = String(fallbackRecord.source?.kind || "");
         await applyCharacterProfileRecord(fallbackRecord, { preserveGlobalRuntime: true, skipActiveUpdate: true });
         await touchCharacterProfile(fallbackRecord.id);
-        updateCharacterSaveStatus("保存済み");
+        updateCharacterSaveStatus("Saved");
       }
 
-      setEditStatus(`「${targetName}」を削除しました。`);
+      setEditStatus(`Deleted "${targetName}".`);
       return true;
     } catch (error) {
-      console.warn("キャラ削除に失敗しました。", error);
-      setEditStatus(error instanceof Error ? error.message : "キャラ削除に失敗しました。");
-      updateCharacterSaveStatus("保存失敗");
+      console.warn("Could not delete the character.", error);
+      setEditStatus(error instanceof Error ? error.message : "Could not delete the character.");
+      updateCharacterSaveStatus("Save failed");
       return false;
     } finally {
       characterSwitching = false;
@@ -4601,8 +4595,8 @@
     }
   }
 
-  // ---- お絵描きアバター（drawn avatar） ----
-  // 外部PNGなしで、アプリ内キャンバスに描いた絵から既存アバター仕様（6表情差分 + 前髪 + 後ろ髪 + アイテム）を生成する。
+  // ---- Drawing avatar ----
+  // Build a standard avatar (six expressions, front hair, back hair, and items) from canvas drawings without external PNGs.
   let drawingAvatarSession = null;
   let drawingAvatarStroke = null;
   let drawingAvatarPan = null;
@@ -4628,7 +4622,7 @@
     canvasElement.width = DRAWING_AVATAR_CANVAS_WIDTH;
     canvasElement.height = DRAWING_AVATAR_CANVAS_HEIGHT;
     const layerCtx = canvasElement.getContext("2d", { willReadFrequently: true });
-    if (!layerCtx) throw new Error("お絵描きキャンバスを初期化できませんでした。");
+    if (!layerCtx) throw new Error("Could not initialize the drawing canvas.");
     layerCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
     return { canvas: canvasElement, ctx: layerCtx };
   }
@@ -4840,7 +4834,7 @@
       const chip = button.querySelector(".drawing-color-chip");
       if (chip) chip.style.backgroundColor = color;
       button.setAttribute("aria-pressed", String(index === Number(session.activeColorSwatchIndex || 0)));
-      button.setAttribute("aria-label", `色${index + 1}: ${color}`);
+      button.setAttribute("aria-label", `Color ${index + 1}: ${color}`);
     });
   }
 
@@ -4862,11 +4856,11 @@
         button.type = "button";
         button.dataset.imageId = String(entry.id);
         button.setAttribute("aria-pressed", String(entry.id === layer.activeImportedImageId));
-        button.title = `${entry.name || "読み込みPNG"} を選択`;
-        button.textContent = `${index + 1}. ${entry.name || "読み込みPNG"}`;
+        button.title = `Select ${entry.name || "imported PNG"}`;
+        button.textContent = `${index + 1}. ${entry.name || "Imported PNG"}`;
         button.addEventListener("click", () => {
           if (!setDrawingAvatarActiveImportedImage(layer, entry.id)) return;
-          setDrawingAvatarStatus(`${layer.label} のPNG「${entry.name || "読み込みPNG"}」を選択しました。`);
+          setDrawingAvatarStatus(`Selected "${entry.name || "Imported PNG"}" on ${layer.label}.`);
           updateDrawingAvatarUi({ rebuildList: false });
         });
         ui.drawingAvatarImageList.append(button);
@@ -4878,7 +4872,7 @@
     if (ui.drawingAvatarImageReadout) {
       const index = Math.max(0, importedImages.findIndex((entry) => entry.id === importedImage.id));
       ui.drawingAvatarImageReadout.textContent =
-        `選択中: ${index + 1}/${importedImages.length} ${importedImage.name || "読み込みPNG"}`;
+        `Selected: ${index + 1}/${importedImages.length} ${importedImage.name || "Imported PNG"}`;
     }
     const x = Math.round(Number(importedImage.x) || 0);
     const y = Math.round(Number(importedImage.y) || 0);
@@ -5134,7 +5128,7 @@
       button.className = "drawing-expression-preview-button";
       button.type = "button";
       button.setAttribute("aria-pressed", "false");
-      button.title = `${def.label} をキャンバスに表示`;
+      button.title = `Show ${def.label} on the canvas`;
       const canvas = document.createElement("canvas");
       canvas.width = 216;
       canvas.height = 324;
@@ -5164,7 +5158,7 @@
       if (layer) layer.muted = key !== mouthKey;
     }
     const label = DRAWING_AVATAR_EXPRESSION_PREVIEWS.find((entry) => entry.eyes === eyesKey && entry.mouth === mouthKey)?.label;
-    if (label) setDrawingAvatarStatus(`${label} を表示中です。`);
+    if (label) setDrawingAvatarStatus(`Showing ${label}.`);
     updateDrawingAvatarUi();
   }
 
@@ -5256,7 +5250,7 @@
       if (layer.kind === "item") {
         const badge = document.createElement("span");
         badge.className = "drawing-layer-badge";
-        badge.textContent = "アイテム";
+        badge.textContent = "Item";
         row.append(badge);
       }
       const imageCount = drawingAvatarImportedImageCount(layer);
@@ -5271,8 +5265,8 @@
       muteButton.className = "ghost-button icon-button";
       muteButton.type = "button";
       muteButton.dataset.act = "mute";
-      muteButton.title = "表示/ミュート";
-      muteButton.setAttribute("aria-label", `${layer.label} の表示/ミュート`);
+      muteButton.title = "Show/mute";
+      muteButton.setAttribute("aria-label", `Show or mute ${layer.label}`);
       muteButton.textContent = layer.muted ? "−" : "👁";
       row.append(muteButton);
 
@@ -5281,8 +5275,8 @@
         deleteButton.className = "ghost-button icon-button";
         deleteButton.type = "button";
         deleteButton.dataset.act = "delete";
-        deleteButton.title = "削除";
-        deleteButton.setAttribute("aria-label", `${layer.label} を削除`);
+        deleteButton.title = "Delete";
+        deleteButton.setAttribute("aria-label", `Delete ${layer.label}`);
         deleteButton.textContent = "×";
         row.append(deleteButton);
       }
@@ -5295,7 +5289,7 @@
     }
     const itemLayers = session.layers.filter((layer) => layer.kind === "item");
     if (itemLayers.length) {
-      appendGroupLabel("アイテム");
+      appendGroupLabel("Items");
       for (const layer of itemLayers) appendLayerRow(layer);
     }
   }
@@ -5313,7 +5307,7 @@
     ui.drawingAvatarEraserButton?.setAttribute("aria-pressed", String(eraserActive));
     ui.drawingAvatarEraserButton?.classList.toggle("muted-button", !eraserActive);
     if (ui.drawingAvatarToolReadout) {
-      ui.drawingAvatarToolReadout.textContent = fillActive ? "塗りつぶし" : eraserActive ? "消しゴム" : "ブラシ";
+      ui.drawingAvatarToolReadout.textContent = fillActive ? "Fill" : eraserActive ? "Eraser" : "Brush";
     }
     if (ui.drawingAvatarBrushSize) {
       ui.drawingAvatarBrushSize.value = String(session.brushSize);
@@ -5351,7 +5345,7 @@
     if (!session) return;
     const active = drawingAvatarActiveLayer();
     if (ui.drawingAvatarActiveLayerReadout) {
-      ui.drawingAvatarActiveLayerReadout.textContent = active ? active.label : "未選択";
+      ui.drawingAvatarActiveLayerReadout.textContent = active ? active.label : "None selected";
     }
     if (ui.drawingAvatarUndoButton) ui.drawingAvatarUndoButton.disabled = !session.undoStack.length;
     if (ui.drawingAvatarRedoButton) ui.drawingAvatarRedoButton.disabled = !session.redoStack.length;
@@ -5362,7 +5356,7 @@
     if (ui.drawingAvatarFinishButton) ui.drawingAvatarFinishButton.disabled = drawingAvatarFinishing;
     if (ui.drawingAvatarFinishButton) {
       ui.drawingAvatarFinishButton.textContent =
-        session.mode === "edit" ? "反映してキャラを更新" : "完成してキャラを作成";
+        session.mode === "edit" ? "Apply and update character" : "Create character";
     }
     syncDrawingAvatarToolControls();
     if (rebuildList) renderDrawingAvatarLayerList();
@@ -5422,7 +5416,7 @@
     }
   }
 
-  // 書き直しの途中で別のキャラに切り替えると、書き直しの相手と今のキャラが食い違う。
+  // After switching characters mid-edit, the drawing target and active character may differ.
   function drawingAvatarEditTargetIsOtherCharacter(session) {
     return Boolean(
       session?.mode === "edit" &&
@@ -5433,7 +5427,7 @@
 
   function drawingAvatarEditTargetName(session) {
     const profile = characterProfilesCache.find((item) => item?.id === session?.targetCharacterId);
-    return String(profile?.name || "").trim() || "書き直し中のキャラ";
+    return String(profile?.name || "").trim() || "Character being edited";
   }
 
   function openDrawingAvatarPanel() {
@@ -5449,12 +5443,12 @@
     ui.drawingAvatarPanel.hidden = false;
     setDrawingAvatarStatus(
       drawingAvatarEditTargetIsOtherCharacter(drawingAvatarSession)
-        ? `「${drawingAvatarEditTargetName(drawingAvatarSession)}」の書き直しを再開しました。反映すると、そのキャラに切り替えて画像を更新します。`
+        ? `Resumed editing "${drawingAvatarEditTargetName(drawingAvatarSession)}". Applying changes switches to that character and updates its images.`
         : drawingAvatarSession.mode === "edit"
-        ? "このお絵描きキャラを書き直し中です。反映すると現在のキャラ画像を更新します。"
+        ? "Editing this drawing avatar. Apply your changes to update the current character's images."
         : resumed
-        ? "描きかけの内容を再開しました。完成すると新しいキャラとして追加されます。"
-        : "描く対象を選んで、キャンバスに描いてください。目・口は差分ごとにレイヤーが分かれています。"
+        ? "Resumed your drawing. When finished, it will be added as a new character."
+        : "Select a layer and draw on the canvas. Each eye and mouth expression has its own layer."
     );
     buildDrawingAvatarExpressionPreviews();
     drawingAvatarAutoFit = true;
@@ -5473,7 +5467,7 @@
     syncDrawingAvatarCursorMode();
     drawDrawingAvatarOverlay();
     if (drawingAvatarSession) {
-      setEditStatus("お絵描きを閉じました。描きかけの内容は「お絵描きで新キャラ作成」からいつでも再開できます。");
+      setEditStatus("Closed the drawing. Select Draw a new character to resume it at any time.");
     }
     restoreDrawingAvatarFocus();
   }
@@ -5481,11 +5475,11 @@
   async function openDrawingAvatarPanelForActiveCharacterEdit() {
     if (OBS_MODE || !activeCharacterId) return false;
     if (!canSwitchCharacterNow()) {
-      setEditStatus(characterBlockedMessage("編集中・設定中はお絵描きキャラを書き直せません。編集を完了または中止してください。"));
+      setEditStatus(characterBlockedMessage("Cannot edit a drawing avatar during editing or setup. Finish or cancel the current edit first."));
       return false;
     }
     if (drawingAvatarSession && drawingAvatarSession.targetCharacterId !== activeCharacterId) {
-      const discard = window.confirm("開いているお絵描き内容を閉じて、現在のキャラを書き直しますか？未完成の内容は失われます。");
+      const discard = window.confirm("Discard the open drawing and edit the current character instead? Unfinished work will be lost.");
       if (!discard) return false;
       drawingAvatarSession = null;
       drawingAvatarStroke = null;
@@ -5494,15 +5488,15 @@
     try {
       updateCharacterSwitcherDisabled(true);
       const record = await getCharacterProfile(activeCharacterId);
-      // 画面の種別も見る。.purupuru で置き換えた直後は、保存が終わるまで記録の由来が古いままのことがある
-      // （古い下絵を開くと、反映した時に置き換えた画像を上書きしてしまう）。
+      // Check the on-screen source too. After a .purupuru replacement, the stored source can remain stale
+      // until saving finishes. Applying the original draft would overwrite the replacement images.
       if (!record || record.source?.kind !== DRAWN_AVATAR_SOURCE_KIND || activeCharacterSourceKind !== DRAWN_AVATAR_SOURCE_KIND) {
-        setEditStatus("現在のキャラはお絵描きキャラではないため、書き直しできません。");
+        setEditStatus("The current character is not a drawing avatar, so it cannot be edited here.");
         return false;
       }
       const draft = record.source?.drawingAvatarDraft;
       if (!draft) {
-        setEditStatus("このお絵描きキャラには元のレイヤーデータがないため、書き直しできません。新しく作り直してください。");
+        setEditStatus("This drawing avatar has no original layer data. Create a new drawing instead.");
         return false;
       }
       drawingAvatarSession = await createDrawingAvatarSessionFromDraft(draft);
@@ -5513,8 +5507,8 @@
       openDrawingAvatarPanel();
       return true;
     } catch (error) {
-      console.warn("お絵描きキャラの書き直し開始に失敗しました。", error);
-      setEditStatus(error instanceof Error ? error.message : "お絵描きキャラの書き直し開始に失敗しました。");
+      console.warn("Could not start editing the drawing avatar.", error);
+      setEditStatus(error instanceof Error ? error.message : "Could not start editing the drawing avatar.");
       return false;
     } finally {
       updateCharacterSwitcherDisabled(false);
@@ -5556,8 +5550,8 @@
     layer.muted = !layer.muted;
     setDrawingAvatarStatus(
       layer.muted
-        ? `${layer.label} をミュートしました。確認用の表示切り替えなので、完成時の書き出しには含まれます。`
-        : `${layer.label} を表示しました。`
+        ? `Muted ${layer.label} in the preview only. It will still be included in the export.`
+        : `Showing ${layer.label}.`
     );
     updateDrawingAvatarUi();
   }
@@ -5567,23 +5561,23 @@
     if (!session) return;
     const itemCount = session.layers.filter((layer) => layer.kind === "item").length;
     if (itemCount >= DRAWING_AVATAR_MAX_ITEM_LAYERS) {
-      setDrawingAvatarStatus(`アイテムレイヤーは最大${DRAWING_AVATAR_MAX_ITEM_LAYERS}個までです。`);
+      setDrawingAvatarStatus(`You can add up to ${DRAWING_AVATAR_MAX_ITEM_LAYERS} item layers.`);
       return;
     }
     session.itemCount += 1;
     const layer = createDrawingAvatarLayer({
       id: session.nextLayerId,
       key: null,
-      label: `アイテム${session.itemCount}`,
+      label: `Item ${session.itemCount}`,
       kind: "item",
     });
     session.nextLayerId += 1;
-    // 前髪より下・顔より上に重なる位置（描画順は frontHair の直前）へ追加する。
+    // Insert just before frontHair, above the face and below the front hair.
     const frontHairIndex = session.layers.findIndex((entry) => entry.kind === "fixed" && entry.key === "frontHair");
     if (frontHairIndex >= 0) session.layers.splice(frontHairIndex, 0, layer);
     else session.layers.push(layer);
     session.activeLayerId = layer.id;
-    setDrawingAvatarStatus(`${layer.label} を追加しました。完成後は既存のPNGアイテムと同じように調整できます。`);
+    setDrawingAvatarStatus(`Added ${layer.label}. After creating the character, you can adjust it like any other PNG item.`);
     updateDrawingAvatarUi();
   }
 
@@ -5591,8 +5585,8 @@
     const session = drawingAvatarSession;
     const layer = drawingAvatarLayerById(id);
     if (!session || !layer || layer.kind !== "item") return;
-    // 削除は undo 対象外（クリアと異なり元に戻せない）ため、誤操作による描き込み消失を防ぐ確認を挟む。
-    if (typeof window.confirm === "function" && !window.confirm(`${layer.label} を削除します。この操作は元に戻せません。よろしいですか？`)) {
+    // Unlike clearing, deletion cannot be undone. Confirm before discarding the drawing.
+    if (typeof window.confirm === "function" && !window.confirm(`Delete ${layer.label}? This cannot be undone.`)) {
       return;
     }
     session.layers = session.layers.filter((entry) => entry.id !== id);
@@ -5601,7 +5595,7 @@
     if (session.activeLayerId === id) {
       session.activeLayerId = drawingAvatarFixedLayer("faceBase")?.id || session.layers[0]?.id || null;
     }
-    setDrawingAvatarStatus(`${layer.label} を削除しました。削除したアイテムは書き出されません。`);
+    setDrawingAvatarStatus(`Deleted ${layer.label}. The deleted item will not be exported.`);
     updateDrawingAvatarUi();
   }
 
@@ -5616,16 +5610,16 @@
   async function loadDrawingAvatarImportedImageFromFile(file) {
     if (!file) return null;
     if (file.size > MAX_ITEM_IMAGE_FILE_SIZE) {
-      throw new Error(`PNG画像が大きすぎます。${Math.floor(MAX_ITEM_IMAGE_FILE_SIZE / 1024 / 1024)}MB以下のPNGを選んでください。`);
+      throw new Error(`PNG image is too large. Choose a PNG no larger than ${Math.floor(MAX_ITEM_IMAGE_FILE_SIZE / 1024 / 1024)} MB.`);
     }
     const u8 = new Uint8Array(await file.arrayBuffer());
-    assertPngU8(u8, file.name || "PNG画像");
-    const image = await loadPngImageFromU8(u8, file.name || "PNG画像");
-    validateItemImageDimensions(image, file.name || "PNG画像");
+    assertPngU8(u8, file.name || "PNG image");
+    const image = await loadPngImageFromU8(u8, file.name || "PNG image");
+    validateItemImageDimensions(image, file.name || "PNG image");
     return {
       element: image,
       src: u8ToPngDataUrl(u8),
-      name: file.name || "読み込みPNG",
+      name: file.name || "Imported PNG",
       x: 0,
       y: 0,
       scale: drawingAvatarInitialImageScale(image),
@@ -5652,14 +5646,14 @@
         layer.activeImportedImageId = importedImage.id;
       }
       const label = loadedImages.length === 1
-        ? `PNG画像「${loadedImages[0].name}」`
-        : `${loadedImages.length}枚のPNG画像`;
-      setDrawingAvatarStatus(`${layer.label} に${label}を追加しました。PNG一覧から選ぶと位置と大きさを個別に調整できます。`);
+        ? `PNG image "${loadedImages[0].name}"`
+        : `${loadedImages.length} PNG images`;
+      setDrawingAvatarStatus(`Added ${label} to ${layer.label}. Select an image in the PNG list to adjust its position and size independently.`);
       updateDrawingAvatarUi();
       return true;
     } catch (error) {
-      console.warn("お絵描きレイヤーのPNG追加に失敗しました。", error);
-      setDrawingAvatarStatus(error instanceof Error ? error.message : "PNG画像の読み込みに失敗しました。");
+      console.warn("Could not add PNGs to the drawing layer.", error);
+      setDrawingAvatarStatus(error instanceof Error ? error.message : "Could not load PNG images.");
       return false;
     } finally {
       if (ui.drawingAvatarImageFileInput) ui.drawingAvatarImageFileInput.value = "";
@@ -5672,13 +5666,13 @@
     const importedImage = drawingAvatarActiveImportedImage(layer);
     if (!layer || !importedImage) return;
     pushDrawingAvatarUndo(layer);
-    const name = importedImage.name || "PNG画像";
+    const name = importedImage.name || "PNG image";
     const index = importedImages.findIndex((entry) => entry.id === importedImage.id);
     if (index >= 0) importedImages.splice(index, 1);
     const nextActive = importedImages[Math.min(index, importedImages.length - 1)] || importedImages[importedImages.length - 1] || null;
     layer.activeImportedImageId = nextActive?.id || null;
     drawingAvatarImageTransformHistoryLayerId = null;
-    setDrawingAvatarStatus(`${layer.label} から「${name}」を削除しました。「元に戻す」で戻せます。`);
+    setDrawingAvatarStatus(`Removed "${name}" from ${layer.label}. Select Undo to restore it.`);
     updateDrawingAvatarUi();
   }
 
@@ -5713,7 +5707,7 @@
     pushDrawingAvatarUndo(layer);
     importedImage.x = 0;
     importedImage.y = 0;
-    setDrawingAvatarStatus(`${layer.label} のPNG「${importedImage.name || "読み込みPNG"}」を中央へ戻しました。`);
+    setDrawingAvatarStatus(`Centered "${importedImage.name || "Imported PNG"}" on ${layer.label}.`);
     updateDrawingAvatarUi({ rebuildList: false });
   }
 
@@ -5727,7 +5721,7 @@
   }
 
   function drawingAvatarHistoryEntryBytes(entry) {
-    // 新形式は entry.image.imageData、旧形式は entry.image が ImageData。
+    // New entries store ImageData in entry.image.imageData; old entries store it in entry.image.
     const data = entry?.image?.imageData?.data || entry?.image?.data;
     let bytes = data?.byteLength || 0;
     const importedImages = Array.isArray(entry?.image?.importedImages)
@@ -5744,7 +5738,7 @@
     const totalBytes = () =>
       session.undoStack.reduce((sum, entry) => sum + drawingAvatarHistoryEntryBytes(entry), 0) +
       session.redoStack.reduce((sum, entry) => sum + drawingAvatarHistoryEntryBytes(entry), 0);
-    // 古い undo から順に破棄（最低1件は残す）。それでも超過するなら redo を古い順に破棄する。
+    // Drop the oldest undo entries first, keeping at least one. If still over budget, drop the oldest redo entries.
     while (totalBytes() > DRAWING_AVATAR_MAX_HISTORY_BYTES && session.undoStack.length > 1) {
       session.undoStack.shift();
     }
@@ -5801,13 +5795,13 @@
   function undoDrawingAvatarStroke() {
     const session = drawingAvatarSession;
     if (!session || !applyDrawingAvatarHistory(session.undoStack, session.redoStack)) return;
-    setDrawingAvatarStatus("1手戻しました。");
+    setDrawingAvatarStatus("Undid the last action.");
   }
 
   function redoDrawingAvatarStroke() {
     const session = drawingAvatarSession;
     if (!session || !applyDrawingAvatarHistory(session.redoStack, session.undoStack)) return;
-    setDrawingAvatarStatus("やり直しました。");
+    setDrawingAvatarStatus("Redid the last action.");
   }
 
   function clearDrawingAvatarActiveLayer() {
@@ -5819,7 +5813,7 @@
     layer.activeImportedImageId = null;
     layer.importedImage = null;
     drawingAvatarImageTransformHistoryLayerId = null;
-    setDrawingAvatarStatus(`${layer.label} をクリアしました。「元に戻す」で戻せます。`);
+    setDrawingAvatarStatus(`Cleared ${layer.label}. Select Undo to restore it.`);
     updateDrawingAvatarUi();
   }
 
@@ -6033,7 +6027,7 @@
       try {
         ui.drawingAvatarCanvas?.setPointerCapture?.(event.pointerId);
       } catch {
-        // pointer capture が使えない環境でもパン自体は続行できる。
+        // Panning can continue without pointer capture.
       }
       syncDrawingAvatarCursorMode();
       drawDrawingAvatarOverlay();
@@ -6045,19 +6039,19 @@
     if (!point) return;
     event.preventDefault();
     if (point.x < -session.brushSize || point.x > DRAWING_AVATAR_CANVAS_WIDTH + session.brushSize || point.y < -session.brushSize || point.y > DRAWING_AVATAR_CANVAS_HEIGHT + session.brushSize) return;
-    if (layer.muted) setDrawingAvatarStatus(`${layer.label} のミュートを解除して描画します。`);
+    if (layer.muted) setDrawingAvatarStatus(`Unmuted ${layer.label} for drawing.`);
     ensureDrawingAvatarLayerVisible(layer);
     if (session.tool === "fill") {
       if (point.x < 0 || point.x >= DRAWING_AVATAR_CANVAS_WIDTH || point.y < 0 || point.y >= DRAWING_AVATAR_CANVAS_HEIGHT) return;
-      // 変化を確定させてから undo に積む。先に push すると redoStack がクリアされ、
-      // 「同じ色で無変化」だった場合にやり直し履歴が失われてしまう。
+      // Record undo only after confirming a change. Pushing first would clear redoStack
+      // even if filling with the same color changed nothing.
       const snapshotBefore = drawingAvatarSnapshotLayer(layer);
       const changed = drawingAvatarFloodFill(layer, point);
       if (!changed) {
-        setDrawingAvatarStatus("同じ色のため塗りつぶしませんでした。別の色を選ぶか、別の場所をクリックしてください。");
+        setDrawingAvatarStatus("Nothing changed because the area already has that color. Choose another color or click a different spot.");
       } else {
         pushDrawingAvatarUndoSnapshot(layer.id, snapshotBefore);
-        setDrawingAvatarStatus(`${layer.label} を ${session.color} で塗りつぶしました。`);
+        setDrawingAvatarStatus(`Filled ${layer.label} with ${session.color}.`);
       }
       updateDrawingAvatarUi({ rebuildList: false });
       return;
@@ -6068,7 +6062,7 @@
     try {
       ui.drawingAvatarCanvas?.setPointerCapture?.(event.pointerId);
     } catch {
-      // pointer capture が使えない環境でも描画自体は続行できる。
+      // Drawing can continue without pointer capture.
     }
     drawingAvatarStrokeDot(layer, point, width);
     updateDrawingAvatarUi({ rebuildList: layer.muted === false });
@@ -6175,8 +6169,8 @@
       .map((key) => drawingAvatarLayerLabelForKey(key));
     if (missing.length) {
       throw new Error(
-        `キャラ作成に必要な描く対象が未完成です: ${missing.join("、")}。` +
-        "まず顔ベースに顔や全身のベース絵を描くか、PNG画像を読み込んでください。"
+        `Finish the required layers before creating a character: ${missing.join(", ")}. ` +
+        "Start by drawing a face or full-body base on Face base, or import a PNG image."
       );
     }
 
@@ -6189,8 +6183,8 @@
       if (!inkByKey[leftKey] || !inkByKey[rightKey]) continue;
       if (signatures[leftKey] && signatures[leftKey] === signatures[rightKey]) {
         throw new Error(
-          `${drawingAvatarLayerLabelForKey(leftKey)} と ${drawingAvatarLayerLabelForKey(rightKey)} が同じ絵です。` +
-          "完成前に描く対象を切り替えて、口の開き具合を変えてください。"
+          `${drawingAvatarLayerLabelForKey(leftKey)} and ${drawingAvatarLayerLabelForKey(rightKey)} have identical drawings. ` +
+          "Switch layers and draw a different mouth opening before finishing."
         );
       }
     }
@@ -6214,7 +6208,7 @@
 
   async function drawingAvatarCanvasToImage(canvasElement, name) {
     const blob = await new Promise((resolve) => canvasElement.toBlob(resolve, "image/png"));
-    if (!blob) throw new Error(`${name} のPNG変換に失敗しました。`);
+    if (!blob) throw new Error(`Could not convert ${name} to PNG.`);
     return loadPngImageFromU8(await blobToU8(blob), name);
   }
 
@@ -6224,7 +6218,7 @@
       if (layer.kind === "fixed") inkByKey[layer.key] = drawingAvatarLayerHasInk(layer);
     }
     if (!Object.values(inkByKey).some(Boolean)) {
-      throw new Error("まだ何も描かれていません。顔ベースなどのレイヤーに描いてから完成してください。");
+      throw new Error("Nothing has been drawn yet. Draw on a layer such as Face base before finishing.");
     }
     validateDrawingAvatarExpressionLayers(session, inkByKey);
     const loadedImages = {};
@@ -6270,7 +6264,7 @@
         label: `#${id} ${layer.label}`,
         name: `${layer.label}.png`,
         src,
-        // 描いた位置のまま表示されるよう、トリミング分の中心オフセットをアイテム位置へ引き継ぐ。
+        // Carry the crop's center offset into the item position to preserve its placement.
         x: Math.round(bounds.minX + cropW / 2 - DRAWING_AVATAR_CANVAS_WIDTH / 2),
         y: Math.round(bounds.minY + cropH / 2 - DRAWING_AVATAR_CANVAS_HEIGHT / 2),
       });
@@ -6320,20 +6314,20 @@
 
   async function restoreDrawingAvatarLayerCanvas(layer, canvasSrc) {
     if (!canvasSrc) return;
-    const image = await loadImageFromDataUrl(canvasSrc, layer.label || "お絵描きレイヤー");
+    const image = await loadImageFromDataUrl(canvasSrc, layer.label || "Drawing layer");
     layer.ctx.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
     layer.ctx.drawImage(image, 0, 0, layer.canvas.width, layer.canvas.height);
   }
 
   async function restoreDrawingAvatarImportedImage(data) {
     if (!data?.src) return null;
-    const image = await loadImageFromDataUrl(data.src, data.name || "読み込みPNG");
-    validateItemImageDimensions(image, data.name || "読み込みPNG");
+    const image = await loadImageFromDataUrl(data.src, data.name || "Imported PNG");
+    validateItemImageDimensions(image, data.name || "Imported PNG");
     return {
       id: Math.max(1, Math.round(Number(data.id) || 1)),
       element: image,
       src: data.src,
-      name: String(data.name || "読み込みPNG"),
+      name: String(data.name || "Imported PNG"),
       x: Math.round(clamp(Number(data.x) || 0, -DRAWING_AVATAR_CANVAS_WIDTH, DRAWING_AVATAR_CANVAS_WIDTH)),
       y: Math.round(clamp(Number(data.y) || 0, -DRAWING_AVATAR_CANVAS_HEIGHT, DRAWING_AVATAR_CANVAS_HEIGHT)),
       scale: Math.round(clamp(Number(data.scale) || 100, 5, 300)),
@@ -6379,7 +6373,7 @@
       const layer = createDrawingAvatarLayer({
         id: Math.max(1, Math.round(Number(savedLayer.id) || restoredLayers.length + 1)),
         key: isFixed ? fixedDef?.key || savedLayer.key : null,
-        label: String(isFixed ? fixedDef?.label || savedLayer.label : savedLayer.label || `アイテム${restoredLayers.length + 1}`),
+        label: String(isFixed ? fixedDef?.label || savedLayer.label : savedLayer.label || `Item ${restoredLayers.length + 1}`),
         kind: isFixed ? "fixed" : "item",
         muted: Boolean(savedLayer.muted),
       });
@@ -6456,7 +6450,7 @@
 
   async function buildDrawnAvatarCharacterProfileRecord(options) {
     options = options || {};
-    const { loadedImages, itemLayerDrafts, drawingDraft, name = "お絵描きキャラ" } = options;
+    const { loadedImages, itemLayerDrafts, drawingDraft, name = "Drawing avatar" } = options;
     const size = validateAvatarImageSetDimensions(loadedImages);
     const now = new Date().toISOString();
     let settingsPayload = scaleSettingsPayloadForAvatarSize(
@@ -6464,7 +6458,7 @@
       { w: CROP.w, h: CROP.h },
       size
     );
-    // 前キャラの点情報・ワープ・基準値は引き継がない。お絵描きキャラは完成直後の新キャラ作成ウィザードで設定する。
+    // Do not carry over points, warps, or the baseline. The character setup wizard configures the new drawing avatar.
     delete settingsPayload.deformers;
     delete settingsPayload.faceCenterSetup;
     delete settingsPayload.eyeSetup;
@@ -6510,18 +6504,18 @@
 
   async function updateDrawnAvatarCharacterProfileFromSession(session, loadedImages, itemLayerDrafts, drawingDraft) {
     const targetId = session?.targetCharacterId || activeCharacterId;
-    if (!targetId) throw new Error("更新するお絵描きキャラが見つかりません。");
-    // 設定は今のキャラの状態から作るので、相手が今のキャラでなければ書き込まない
-    // （別のキャラの設定で上書きしてしまう）。呼ぶ前に相手のキャラへ切り替えておくこと。
+    if (!targetId) throw new Error("Could not find the drawing avatar to update.");
+    // Switch to the target character before calling this function. Otherwise
+    // it would overwrite the target with the active character's settings.
     if (targetId !== activeCharacterId) {
-      throw new Error("書き直し中のキャラに切り替えてから反映してください。");
+      throw new Error("Switch to the character you are redrawing before applying changes.");
     }
     const current = await getCharacterProfile(targetId);
-    if (!current) throw new Error("更新するお絵描きキャラが見つかりません。");
-    // 画面の種別も見る。書き直しを開いた後に .purupuru で置き換えた時は、保存が終わるまで記録の由来が古いままのことがあり、
-    // そのまま反映すると、置き換えた画像を古い下絵で上書きしてしまう。
+    if (!current) throw new Error("Could not find the drawing avatar to update.");
+    // Also check the active source. After a .purupuru replacement, the stored source
+    // can be stale until saving finishes, and applying would overwrite the new images with the old drawing.
     if (current.source?.kind !== DRAWN_AVATAR_SOURCE_KIND || activeCharacterSourceKind !== DRAWN_AVATAR_SOURCE_KIND) {
-      throw new Error("このキャラはお絵描きキャラではないため、書き直し更新できません。");
+      throw new Error("This character is not a drawing avatar and cannot be updated by redrawing.");
     }
     const size = validateAvatarImageSetDimensions(loadedImages);
     const settingsPayload = buildDrawnAvatarSettingsPayloadForUpdate(itemLayerDrafts);
@@ -6552,7 +6546,7 @@
     activeCharacterId = updatedRecord.id;
     rememberActiveCharacterId(updatedRecord.id);
     characterDirty = { settings: false, avatarImages: false, itemImages: false, thumbnail: false };
-    updateCharacterSaveStatus("保存済み");
+    updateCharacterSaveStatus("Saved");
     await updateCharacterSwitcherUi();
     return updatedRecord;
   }
@@ -6561,44 +6555,45 @@
     const session = drawingAvatarSession;
     if (!session || drawingAvatarFinishing) return false;
     if (!characterLibraryReady) {
-      setDrawingAvatarStatus("キャラ管理の準備が完了していないため、まだ完成できません。少し待ってから再試行してください。");
+      setDrawingAvatarStatus("The character library is not ready. Wait a moment and try again.");
       return false;
     }
     prepareDrawingAvatarFinishInteractionState();
     if (!canSwitchCharacterNow()) {
-      setDrawingAvatarStatus("他の編集・切り替え処理が終わってから完成してください。");
+      setDrawingAvatarStatus("Finish the current edit or character switch before completing the drawing avatar.");
       return false;
     }
     drawingAvatarFinishing = true;
     updateDrawingAvatarUi({ rebuildList: false });
-    setDrawingAvatarStatus("表情差分を合成して、新しいキャラを作成しています…");
+    setDrawingAvatarStatus("Combining expressions to create a new character…");
     try {
       const loadedImages = await buildDrawnAvatarImages(session);
       const itemLayerDrafts = await buildDrawnAvatarItemLayerDrafts(session);
       const drawingDraft = await serializeDrawingAvatarSession(session);
       if (session.mode === "edit") {
         if (drawingAvatarEditTargetIsOtherCharacter(session)) {
-          // 書き直しの途中で別のキャラに切り替えていた。先に書き直しの相手へ切り替える
-          // （今のキャラの未保存の変更は、切り替えの前に保存される）。
-          setDrawingAvatarStatus("書き直し中のキャラに切り替えています…");
+          // Switch back to the character being redrawn. Any unsaved changes to
+          // the current character are saved first.
+          setDrawingAvatarStatus("Switching to the character you are redrawing…");
           const switched = await switchCharacterProfile(session.targetCharacterId);
           if (!switched || session.targetCharacterId !== activeCharacterId) {
-            throw new Error("書き直し中のキャラに切り替えられなかったため、反映していません。キャラ一覧から書き直し中のキャラに切り替えてから、もう一度反映してください。");
+            throw new Error("Changes were not applied because the character could not be switched. Select the character you are redrawing from the character list and try applying again.");
           }
         }
-        setDrawingAvatarStatus("表情差分を合成して、現在のお絵描きキャラへ反映しています…");
+        setDrawingAvatarStatus("Combining expressions and updating the current drawing avatar…");
         await updateDrawnAvatarCharacterProfileFromSession(session, loadedImages, itemLayerDrafts, drawingDraft);
       } else {
         const record = await buildDrawnAvatarCharacterProfileRecord({ loadedImages, itemLayerDrafts, drawingDraft });
         await putCharacterProfile(record);
         const switched = await switchCharacterProfile(record.id);
         if (!switched) {
-          // キャラはもう追加してある。もう一度押した時に同じ絵のキャラをもう 1 つ作らないよう、
-          // 追加したキャラの書き直しに切り替える（次は、そのキャラへ切り替えてから反映する）。
+          // The character already exists. Enter redraw mode so retrying switches
+          // to and updates that character instead of creating a duplicate.
           session.mode = "edit";
           session.targetCharacterId = record.id;
           session.startWizardAfterFinish = true;
-          throw new Error(`お絵描きキャラは追加しましたが、切り替えられませんでした。${characterSwitchFailureMessage} もう一度「反映してキャラを更新」を押すと、追加したキャラへ切り替えて反映します。`);
+          const detail = characterSwitchFailureMessage ? ` ${characterSwitchFailureMessage}` : "";
+          throw new Error(`The drawing avatar was added, but could not be switched to.${detail} Select “Apply and update character” again to switch to the new character and apply changes.`);
         }
       }
       drawingAvatarSession = null;
@@ -6606,16 +6601,16 @@
       if (ui.drawingAvatarPanel) ui.drawingAvatarPanel.hidden = true;
       restoreDrawingAvatarFocus();
       if (session.mode === "edit" && !session.startWizardAfterFinish) {
-        setEditStatus("お絵描きキャラを書き直して反映しました。必要ならキャラメニューからもう一度書き直せます。");
+        setEditStatus("Drawing avatar updated. You can redraw it again from the character menu.");
       } else {
-        // 完成後はそのまま既存の新キャラ作成ウィザードへ進み、顔中心・目・口・髪束を合わせてもらう。
+        // Open the existing character setup wizard to align the face center, eyes, mouth, and hair strands.
         startCharacterWizard();
-        setEditStatus("お絵描きキャラを追加しました。続けて顔の中心などを設定すると、まばたき・口パク・髪揺れが綺麗に動きます。キャラ作成後もメニューから書き直せます。");
+        setEditStatus("Drawing avatar added. Set the face center and other points for smoother blinking, lip sync, and hair sway. You can redraw it later from the character menu.");
       }
       return true;
     } catch (error) {
-      console.warn("お絵描きキャラの作成に失敗しました。", error);
-      setDrawingAvatarStatus(error instanceof Error ? error.message : "お絵描きキャラの作成に失敗しました。");
+      console.warn("Could not create the drawing avatar.", error);
+      setDrawingAvatarStatus(error instanceof Error ? error.message : "Could not create the drawing avatar.");
       return false;
     } finally {
       drawingAvatarFinishing = false;
@@ -6775,7 +6770,7 @@
       drawingAvatarSession.color = color;
       drawingAvatarSession.swatchColors = drawingAvatarSwatchColorsFromUi();
       if (drawingAvatarSession.tool === "eraser") drawingAvatarSession.tool = "brush";
-      setDrawingAvatarStatus(`ブラシ色を ${color} に切り替えました。`);
+      setDrawingAvatarStatus(`Brush color changed to ${color}.`);
       updateDrawingAvatarUi({ rebuildList: false });
     });
     ui.drawingAvatarUndoButton?.addEventListener("click", () => undoDrawingAvatarStroke());
@@ -6865,11 +6860,11 @@
     const profiles = await listCharacterProfiles();
     if (profiles.some((profile) => managedDemoAvatarSourceKindForProfile(profile) === DEMO_AVATAR02_SOURCE_KIND)) return false;
 
-    // 利用者のキャラは置き換えない。キャラ3と同じく、新しいキャラとして足すだけにする
-    // （以前は「コピー」や最後に使った別キャラを、このキャラで上書きしていた）。
+    // Like Character 3, add this as a new entry rather than replacing the user's
+    // copy or last-used character.
     const record = await buildCharacterProfileRecordFromAssetMap({
       assetMap: DEMO_AVATAR02_ASSETS,
-      name: "キャラ2",
+      name: "Character 2",
       sourceKind: DEMO_AVATAR02_SOURCE_KIND,
       settingsUrl: DEMO_AVATAR02_SETTINGS_URL,
     });
@@ -6884,7 +6879,7 @@
 
     const record = await buildCharacterProfileRecordFromAssetMap({
       assetMap: DEMO_AVATAR03_ASSETS,
-      name: "キャラ3",
+      name: "Character 3",
       sourceKind: DEMO_AVATAR03_SOURCE_KIND,
       settingsUrl: DEMO_AVATAR03_SETTINGS_URL,
     });
@@ -6895,12 +6890,12 @@
   async function initializeCharacterLibraryAfterAssetsReady() {
     if (OBS_MODE) return false;
     try {
-      updateCharacterSaveStatus("準備中");
+      updateCharacterSaveStatus("Preparing");
       await openCharacterProfileDb();
       const profiles = await listCharacterProfiles();
       if (!profiles.length) {
         let record = await buildCharacterProfileRecordFromCurrentApp({
-          name: "キャラ1",
+          name: "Character 1",
           source: { kind: "default", fileName: null },
         });
         record = await refreshAssetBackedCharacterProfileAssets(record, { persist: false });
@@ -6924,24 +6919,24 @@
         await touchCharacterProfile(record.id);
       }
       await ensureDemoAvatar02CharacterProfile().catch((error) => {
-        console.warn("demo-avatar02 キャラの自動登録をスキップしました。", error);
+        console.warn("Skipped automatically adding demo-avatar02 to the library.", error);
       });
       await ensureDemoAvatar03CharacterProfile().catch((error) => {
-        console.warn("demo-avatar03 キャラの自動登録をスキップしました。", error);
+        console.warn("Skipped automatically adding demo-avatar03 to the library.", error);
       });
       characterLibraryReady = true;
       characterDirty = { settings: false, avatarImages: false, itemImages: false, thumbnail: false };
-      updateCharacterSaveStatus("保存済み");
+      updateCharacterSaveStatus("Saved");
       await updateCharacterSwitcherUi();
       return true;
     } catch (error) {
-      console.warn("キャラクターライブラリ初期化に失敗しました。", error);
+      console.warn("Could not initialize the character library.", error);
       characterLibraryReady = false;
       showCharacterLibraryUnavailableMessage(error);
       return false;
     } finally {
-      // 準備が終わるまでの置き換え・書き出しは断っている（保存済みのキャラを当て直すと消えるため）。
-      // 準備に失敗した時（IndexedDB が使えない等）は、キャラ管理なしで置き換え・書き出しができるようにする。
+      // Block replacements and exports until setup ends: reapplying a saved character would erase them.
+      // If setup fails (for example, IndexedDB is unavailable), allow replacements and exports without the library.
       characterLibraryInitPending = false;
     }
   }
@@ -6970,9 +6965,8 @@
     const timeoutId = setTimeout(() => controller.abort(), OBS_INPUT_FETCH_TIMEOUT_MS);
     let requestBody;
     try {
-      // payload 生成が同期例外を投げると fetch の .finally() に到達せず
-      // obsInputPostPending が立ちっぱなしになり以降の送信が恒久停止するため、
-      // 送信前にここで組み立てて確実に解除できるようにする。
+      // Build the payload before posting so a synchronous error cannot bypass
+      // fetch's .finally() and leave obsInputPostPending set indefinitely.
       requestBody = JSON.stringify(buildObsInputPayload(nowMs));
     } catch (error) {
       clearTimeout(timeoutId);
@@ -6989,7 +6983,7 @@
         if (!response.ok) throw new Error(`OBS input ${response.status}`);
       })
       .catch(() => {
-        if (obsPublishEnabled) setObsStatus("OBS連携: ローカルサーバーへ入力値を送信できません。");
+        if (obsPublishEnabled) setObsStatus("OBS integration: Could not send input to the local server.");
       })
       .finally(() => {
         clearTimeout(timeoutId);
@@ -7022,7 +7016,7 @@
   }
 
   function rememberObsEventId(event) {
-    // 最大値ではなく、最後に受け取った id を覚える。サーバーを起動し直すと番号が 1 から始まるため。
+    // Keep the last received ID rather than the largest; the server restarts numbering at 1.
     const id = String(event?.lastEventId || "");
     if (id) obsLastEventId = id;
   }
@@ -7032,8 +7026,8 @@
     return obsApplyChain;
   }
 
-  // スナップショットのイベントの番で読み込む。読み込み済みと同じ物（番号が同じ）は読み直さない
-  // （再接続のたびにサーバーが最新を送り直すため）。
+  // Load snapshots in event order. Skip IDs already loaded; the server resends
+  // the latest snapshot on every reconnect.
   function requestObsSnapshotLoad(expectedRevision = "") {
     return enqueueObsApply(() => {
       if (expectedRevision && expectedRevision === obsAppliedSnapshotRevision) return true;
@@ -7067,14 +7061,14 @@
       });
       es.addEventListener("snapshot", (event) => {
         rememberObsEventId(event);
-        // スナップショットのイベントの id が、そのスナップショットの番号（サーバーの応答の obsRevision と同じ）。
+        // The snapshot event ID is its revision, matching obsRevision in the server response.
         void requestObsSnapshotLoad(String(event.lastEventId || ""));
       });
       es.addEventListener("config", (event) => {
         try {
           rememberObsEventId(event);
           const config = sanitizeImportedJsonValue(JSON.parse(event.data));
-          // 読み込み中のスナップショットの後に当てる（届いた順＝サーバーの番号の順）。
+          // Apply after the snapshot being loaded, in arrival (server revision) order.
           void enqueueObsApply(() => applyObsPresetConfig(config, { announce: true }));
         } catch (error) {
           console.warn("OBS config parse failed", error);
@@ -7093,7 +7087,7 @@
         }
       };
     } catch (error) {
-      console.warn("OBS EventSource接続に失敗しました。", error);
+      console.warn("Could not connect to the OBS EventSource.", error);
       scheduleObsEventReconnect();
     }
   }
@@ -7126,15 +7120,15 @@
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result || ""));
-      reader.onerror = () => reject(new Error("画像Data URL化に失敗しました。"));
+      reader.onerror = () => reject(new Error("Could not convert the image to a Data URL."));
       reader.readAsDataURL(blob);
     });
   }
 
   async function buildObsSnapshotPayload() {
-    if (!imagesReady) throw new Error("キャラ素材の読み込みが完了していません。");
-    // 画像の組と設定は、待つ前に同じ時点の物を写し取る（途中で切り替え・置き換えが起きても混ざらないように）。
-    // 寸法もここで確かめる。OBS 側（applyObsSnapshot）は、寸法の揃わない組を読み込めない。
+    if (!imagesReady) throw new Error("Character assets have not finished loading.");
+    // Capture the images and settings together before awaiting anything so a switch or replacement cannot mix them.
+    // Check dimensions here too: OBS (applyObsSnapshot) cannot load a set with mismatched sizes.
     const avatarImageSet = snapshotAvatarImageSet();
     const settings = buildAllSettingsPayload({ includeItemImages: true });
     const createdAt = new Date().toISOString();
@@ -7151,24 +7145,24 @@
     };
   }
 
-  // OBS 側（loadObsSnapshotIfAvailable）と同じ決まりで、送る前に確かめる。
-  // 通らない物を送ると、編集画面では「反映しました」と出るのに、OBS には出ない。
+  // Before sending, apply the same rules as loadObsSnapshotIfAvailable so
+  // the editor cannot report success for a snapshot OBS will reject.
   function assertObsSnapshotLoadable(snapshot) {
     const avatarMbText = Math.floor(MAX_OBS_SNAPSHOT_AVATAR_IMAGE_DATA_URL_SIZE / (1024 * 1024));
     const itemMbText = Math.floor(MAX_OBS_SNAPSHOT_ITEM_IMAGE_DATA_URL_SIZE / (1024 * 1024));
     const refuse = (reason) => {
-      throw new Error(`OBS側で読み込めないため、送りませんでした（${reason}）。Data URL で、アバター画像は1枚あたり約${avatarMbText}MB・PNGアイテムは約${itemMbText}MBまでです。大きな画像を小さくしてから再実行してください。`);
+      throw new Error(`Not sent because OBS cannot load this snapshot (${reason}). Data URL limits are about ${avatarMbText} MB per avatar image and ${itemMbText} MB per PNG item. Reduce large images and try again.`);
     };
     try {
       sanitizeImportedJsonValue(snapshot, 0, null, MAX_OBS_SNAPSHOT_DATA_URL_SIZE);
     } catch (error) {
-      refuse((error instanceof Error ? error.message : String(error)).replace(/。$/, ""));
+      refuse((error instanceof Error ? error.message : String(error)).replace(/\.$/, ""));
     }
     for (const [key, src] of Object.entries(snapshot?.avatarImages || {})) {
-      if (String(src || "").length > MAX_OBS_SNAPSHOT_AVATAR_IMAGE_DATA_URL_SIZE) refuse(`アバター画像 ${key} が大きすぎます`);
+      if (String(src || "").length > MAX_OBS_SNAPSHOT_AVATAR_IMAGE_DATA_URL_SIZE) refuse(`Avatar image ${key} is too large`);
     }
     for (const layer of snapshot?.settings?.itemLayers || []) {
-      if (String(layer?.src || "").length > MAX_OBS_SNAPSHOT_ITEM_IMAGE_DATA_URL_SIZE) refuse(`PNGアイテム ${layer?.name || ""} が大きすぎます`);
+      if (String(layer?.src || "").length > MAX_OBS_SNAPSHOT_ITEM_IMAGE_DATA_URL_SIZE) refuse(`PNG item ${layer?.name || ""} is too large`);
     }
   }
 
@@ -7181,11 +7175,11 @@
       return false;
     }
     if (obsSnapshotPostPending) {
-      setObsStatus("OBS反映中です。完了してから再実行してください。");
+      setObsStatus("An OBS update is in progress. Wait for it to finish and try again.");
       return false;
     }
     if (now - lastObsSnapshotPostAt < 5000) {
-      setObsStatus("OBS反映は連続実行できません。数秒待ってから再実行してください。");
+      setObsStatus("Wait a few seconds before updating OBS again.");
       return false;
     }
     obsSnapshotPostPending = true;
@@ -7196,7 +7190,7 @@
       assertObsSnapshotLoadable(snapshot);
       const body = JSON.stringify(snapshot);
       if (new Blob([body]).size > MAX_OBS_SNAPSHOT_JSON_BYTES) {
-        throw new Error("OBSスナップショットが大きすぎます。PNGアイテムを減らしてから再実行してください。");
+        throw new Error("The OBS snapshot is too large. Remove some PNG items and try again.");
       }
       requestStarted = true;
       const response = await fetch("/api/obs/snapshot", {
@@ -7206,14 +7200,14 @@
       });
       if (!response.ok) throw new Error(`OBS snapshot ${response.status}`);
       setObsPublishEnabled(true);
-      setObsStatus("現在のキャラをOBSへ反映し、OBS連携もONにしました。通常画面でマイク/顔トラッキングを開始してください。");
-      setEditStatus("現在のキャラをOBSへ反映しました。");
+      setObsStatus("Sent the current character to OBS and enabled OBS integration. Start the microphone or face tracking in the main view.");
+      setEditStatus("Sent the current character to OBS.");
       return true;
     } catch (error) {
-      console.warn("OBS反映に失敗しました。", error);
-      const message = error instanceof Error ? error.message : "OBS反映に失敗しました。";
-      // 送る前に止めた時（大きすぎる画像など）は、サーバーの案内ではなく本当の理由を出す。
-      setObsStatus(requestStarted ? "OBS反映に失敗しました。ローカルサーバー経由で開いているか確認してください。" : message);
+      console.warn("Could not update OBS.", error);
+      const message = error instanceof Error ? error.message : "Could not update OBS.";
+      // For failures before sending (such as oversized images), show the actual reason rather than server instructions.
+      setObsStatus(requestStarted ? "Could not update OBS. Make sure you opened the app through the local server." : message);
       setEditStatus(message);
       return false;
     } finally {
@@ -7233,7 +7227,7 @@
       }
       const image = new Image();
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error(`${name} を読み込めませんでした。`));
+      image.onerror = () => reject(new Error(`Could not load ${name}.`));
       image.src = normalized;
     });
   }
@@ -7246,7 +7240,7 @@
       let expectedAvatarSize = null;
       const settled = await Promise.allSettled(requiredKeys.map(async (key) => {
         const src = String(snapshot.avatarImages[key] || "");
-        if (!src) throw new Error(`OBSスナップショットのアバター画像が不足しています: ${key}`);
+        if (!src) throw new Error(`Avatar image missing from OBS snapshot: ${key}`);
         const image = await loadImageFromDataUrl(src, key);
         return [key, image];
       }));
@@ -7263,12 +7257,12 @@
         loadedCount += 1;
       }
       if (loadedCount !== requiredKeys.length) {
-        throw new Error("OBSスナップショットのアバター画像が不足しています。通常画面からOBSへ再反映してください。");
+        throw new Error("The OBS snapshot is missing avatar images. Send the character to OBS again from the main view.");
       }
       applyLoadedAvatarImages(loaded);
     }
     if (snapshot.settings) {
-      await applyAllSettingsPayload(snapshot.settings, "OBS用スナップショットを読み込みました。");
+      await applyAllSettingsPayload(snapshot.settings, "Loaded the OBS snapshot.");
     }
     applyObsModeDefaults();
     return true;
@@ -7279,12 +7273,12 @@
     try {
       const response = await fetch("/api/obs/snapshot", { cache: "no-store" });
       if (!response.ok) return false;
-      // 画像の Data URL は、アイテムの上限まで受け付ける（アバター画像は loadImageFromDataUrl が 1 枚 12MB で確かめる）。
-      // 一律の 5MB だと、編集画面が送れた大きめの画像（PNG で約 3.75MB 以上）を、ここで断っていた。
+      // Accept image Data URLs up to the item limit; loadImageFromDataUrl checks the 12 MB per-image avatar limit.
+      // A blanket 5 MB cap rejected larger images (PNGs above about 3.75 MB) the editor could send.
       const snapshot = sanitizeImportedJsonValue(await response.json(), 0, null, MAX_OBS_SNAPSHOT_DATA_URL_SIZE);
       const revision = String(snapshot?.obsRevision || "");
-      // イベントで待っていた物より新しいスナップショットが届いた時は、ここでは当てない。その新しい物は、
-      // 自分のイベントの番（間に届いたプリセットの後）で当たる。先に当てると、間のプリセットが上書きしてしまう。
+      // If the server returns a newer snapshot, wait for its own event so it applies after any intervening presets.
+      // Applying it early would let those presets overwrite it.
       if (expectedRevision && revision !== expectedRevision) return false;
       if (revision && revision === obsAppliedSnapshotRevision) return true;
       const applied = await applyObsSnapshot(snapshot);
@@ -7292,7 +7286,7 @@
       return applied;
     } catch (error) {
       console.warn("OBS snapshot load failed", error);
-      setObsStatus("OBSスナップショットを読み込めなかったため、現在のキャラ設定で続行します。");
+      setObsStatus("Could not load the OBS snapshot. Continuing with the current character settings.");
       return false;
     }
   }
@@ -7333,10 +7327,10 @@
   }
 
   const BACKGROUND_LABELS = new Map([
-    ["#FFF8EE", "クリーム"],
-    ["#FDEFEF", "さくら"],
-    ["#00FF00", "クロマキー"],
-    ["#2B2926", "ナイト"],
+    ["#FFF8EE", "Cream"],
+    ["#FDEFEF", "Blossom"],
+    ["#00FF00", "Chroma key"],
+    ["#2B2926", "Night"],
   ]);
   function setDockHidden(hidden) {
     document.body.classList.toggle("dock-hidden", Boolean(hidden));
@@ -7369,7 +7363,7 @@
     try {
       localStorage.setItem(SECTION_STORAGE_KEY, next);
     } catch (error) {
-      console.warn("セクション状態の保存に失敗しました", error);
+      console.warn("Could not save the section state.", error);
     }
   }
 
@@ -7381,17 +7375,17 @@
     try {
       initial = localStorage.getItem(SECTION_STORAGE_KEY);
     } catch (error) {
-      console.warn("セクション状態の読込に失敗しました", error);
+      console.warn("Could not read the section state.", error);
     }
     if (!initial) {
-      // 旧2階層タブ（workspace/adjust）からの移行読取。
+      // Migrate state from the old two-level tabs (workspace/adjust).
       let legacyWorkspace = null;
       let legacyAdjust = null;
       try {
         legacyWorkspace = localStorage.getItem(WORKSPACE_STORAGE_KEY);
         legacyAdjust = localStorage.getItem(ADJUST_CATEGORY_STORAGE_KEY);
       } catch (error) {
-        console.warn("旧ワークスペース状態の読込に失敗しました", error);
+        console.warn("Could not read the old workspace state.", error);
       }
       if (legacyWorkspace === "adjust") {
         initial = legacyAdjust || "layout";
@@ -7418,7 +7412,7 @@
   function updateHairColorUi() {
     const color = normalizeHexColor(state.hairColor);
     if (ui.hairColorInput) ui.hairColorInput.value = color;
-    if (ui.hairColorReadout) ui.hairColorReadout.textContent = state.hairTintEnabled ? color : "元色";
+    if (ui.hairColorReadout) ui.hairColorReadout.textContent = state.hairTintEnabled ? color : "Original";
     ui.hairColorReset?.setAttribute("aria-pressed", String(!state.hairTintEnabled));
   }
 
@@ -7428,9 +7422,9 @@
     updateHairColorUi();
   }
 
-  // 色相・明るさをストレートアルファの画素値へ直接適用する。
-  // Canvasの"color"合成やアルファ比例の明るさ補正は半透明の縁ピクセルだけ暗く残し、
-  // 同色の前髪と後ろ髪が重なる境目に暗い線が見えるため、アルファに依存しない処理にしている。
+  // Apply hue and brightness directly to straight-alpha pixels.
+  // Canvas "color" blending and alpha-weighted brightness leave translucent edges dark,
+  // creating a seam where same-colored front and back hair overlap.
   function applyHairTintPixels(targetCtx, width, height, color, lightness) {
     const imageData = targetCtx.getImageData(0, 0, width, height);
     const data = imageData.data;
@@ -7449,7 +7443,7 @@
       const g = data[i + 1];
       const b = data[i + 2];
 
-      // "color"合成と同等の輝度保存カラライズ（元画素の輝度 + ティント色の色相）。
+      // Match "color" blending by combining the source luminance with the tint hue.
       const lum = r * 0.3 + g * 0.59 + b * 0.11;
       const shift = lum - tintLum;
       let tr = rgb.r + shift;
@@ -7470,7 +7464,7 @@
         tb = lum + ((tb - lum) * (255 - lum)) / d;
       }
 
-      // ほぼ黒い線画は守り、髪面とハイライト側を中心に白寄りへ混ぜてパステル感を出す。
+      // Keep near-black outlines and mix hair and highlights toward white for a pastel tint.
       const luma = (r * 0.2126 + g * 0.7152 + b * 0.0722) / 255;
       const surfaceMask = smoothstep(0.025, 0.16, luma);
       const highlightMask = lerp(0.72, 1, smoothstep(0.12, 0.72, luma));
@@ -7487,7 +7481,7 @@
     try {
       meshRenderer?.releaseTexture?.(image);
     } catch (error) {
-      console.warn("髪色キャッシュのWebGLテクスチャ解放に失敗しました。", error);
+      console.warn("Could not release WebGL textures for the hair tint cache.", error);
     }
   }
 
@@ -7536,13 +7530,13 @@
       rememberTintedHairImage(cacheKey, colorCanvas);
       return colorCanvas;
     } catch (error) {
-      console.warn("髪色の変更に失敗したため元画像で描画します。", error);
+      console.warn("Could not tint the hair. Drawing the original images instead.", error);
       return image;
     }
   }
 
   let faceCenterRaw = null;
-  let highlightEyesRaw = null; // 瞳中心。涙レンズ歪みと目全体のぷるぷる基準。
+  let highlightEyesRaw = null; // Pupil centers anchor tear-lens distortion and eye bounce.
   let highlightPulseLeftX = 1;
   let highlightPulseLeftY = 1;
   let highlightPulseRightX = 1;
@@ -7557,8 +7551,8 @@
   let highlightGyroLagY = 0;
   let blinkBounceTriggerTime = -10;
   let highlightEyesWarped = null;
-  let highlightPointsRaw = null; // 自動生成ハイライトの配置点。瞳中心とは別管理。
-  let subHighlightPointsRaw = null; // サブハイライトの配置点。初期OFFだがON時に自動配置できる。
+  let highlightPointsRaw = null; // Auto-generated highlight positions, separate from pupil centers.
+  let subHighlightPointsRaw = null; // Secondary highlight positions, auto-placed when enabled.
   let generatedHighlightCanvas = null;
   let generatedHighlightSignature = "";
   let generatedSubHighlightCanvas = null;
@@ -7569,11 +7563,11 @@
   ];
   const DEFAULT_EYE_LENS_RADIUS = { x: 64, y: 46 };
   const FACE_DEPTH_ANCHOR_DEFS = [
-    { key: "leftEye", label: "左目", short: "左目", color: "#3d8cff" },
-    { key: "rightEye", label: "右目", short: "右目", color: "#ff7a3d" },
-    { key: "nose", label: "鼻", short: "鼻", color: "#ffd34d" },
-    { key: "mouth", label: "口", short: "口", color: "#ff5c92" },
-    { key: "chin", label: "顎", short: "顎", color: "#7bd88f" },
+    { key: "leftEye", label: "Left eye", short: "L eye", color: "#3d8cff" },
+    { key: "rightEye", label: "Right eye", short: "R eye", color: "#ff7a3d" },
+    { key: "nose", label: "Nose", short: "Nose", color: "#ffd34d" },
+    { key: "mouth", label: "Mouth", short: "Mouth", color: "#ff5c92" },
+    { key: "chin", label: "Chin", short: "Chin", color: "#7bd88f" },
   ];
   let faceDepthAnchorsRaw = null;
   const DEFAULT_NECK_PIVOT = { x: DEFAULT_FACE_CENTER.x, y: DEFAULT_FACE_CENTER.y + 430 };
@@ -7583,10 +7577,10 @@
       key: "frontLeft",
       layer: "front",
       group: "front",
-      groupLabel: "前髪",
-      positionLabel: "左",
-      label: "左前髪",
-      short: "前髪 左",
+      groupLabel: "Front hair",
+      positionLabel: "Left",
+      label: "Left front hair",
+      short: "Front L",
       color: "#3d8cff",
       width: 145,
       swing: 0.92,
@@ -7600,10 +7594,10 @@
       key: "frontCenter",
       layer: "front",
       group: "front",
-      groupLabel: "前髪",
-      positionLabel: "中央",
-      label: "中央前髪",
-      short: "前髪 中央",
+      groupLabel: "Front hair",
+      positionLabel: "Center",
+      label: "Center front hair",
+      short: "Front C",
       color: "#ffd34d",
       width: 155,
       swing: 0.82,
@@ -7617,10 +7611,10 @@
       key: "frontRight",
       layer: "front",
       group: "front",
-      groupLabel: "前髪",
-      positionLabel: "右",
-      label: "右前髪",
-      short: "前髪 右",
+      groupLabel: "Front hair",
+      positionLabel: "Right",
+      label: "Right front hair",
+      short: "Front R",
       color: "#ff7a3d",
       width: 145,
       swing: 0.92,
@@ -7634,10 +7628,10 @@
       key: "sideLeft",
       layer: "front",
       group: "side",
-      groupLabel: "横髪",
-      positionLabel: "左",
-      label: "左横髪",
-      short: "横髪 左",
+      groupLabel: "Side hair",
+      positionLabel: "Left",
+      label: "Left side hair",
+      short: "Side L",
       color: "#7ee7ff",
       width: 165,
       swing: 1.12,
@@ -7651,10 +7645,10 @@
       key: "sideRight",
       layer: "front",
       group: "side",
-      groupLabel: "横髪",
-      positionLabel: "右",
-      label: "右横髪",
-      short: "横髪 右",
+      groupLabel: "Side hair",
+      positionLabel: "Right",
+      label: "Right side hair",
+      short: "Side R",
       color: "#c4f4ff",
       width: 165,
       swing: 1.12,
@@ -7668,10 +7662,10 @@
       key: "backLeft",
       layer: "back",
       group: "back",
-      groupLabel: "後ろ髪",
-      positionLabel: "左",
-      label: "左後ろ髪",
-      short: "後ろ髪 左",
+      groupLabel: "Back hair",
+      positionLabel: "Left",
+      label: "Left back hair",
+      short: "Back L",
       color: "#8b5cf6",
       width: 205,
       swing: 1.22,
@@ -7685,10 +7679,10 @@
       key: "backCenter",
       layer: "back",
       group: "back",
-      groupLabel: "後ろ髪",
-      positionLabel: "中央",
-      label: "中央後ろ髪",
-      short: "後ろ髪 中央",
+      groupLabel: "Back hair",
+      positionLabel: "Center",
+      label: "Center back hair",
+      short: "Back C",
       color: "#7bd88f",
       width: 220,
       swing: 1.08,
@@ -7702,10 +7696,10 @@
       key: "backRight",
       layer: "back",
       group: "back",
-      groupLabel: "後ろ髪",
-      positionLabel: "右",
-      label: "右後ろ髪",
-      short: "後ろ髪 右",
+      groupLabel: "Back hair",
+      positionLabel: "Right",
+      label: "Right back hair",
+      short: "Back R",
       color: "#ff5c92",
       width: 205,
       swing: 1.22,
@@ -7745,10 +7739,10 @@
 
   function hairBundleFocusLabel() {
     return {
-      all: "全て表示",
-      front: "前髪だけ",
-      side: "横髪だけ",
-      back: "後ろ髪だけ",
+      all: "All hair",
+      front: "Front hair only",
+      side: "Side hair only",
+      back: "Back hair only",
     }[normalizeHairBundleFocus(hairBundleFocus)];
   }
 
@@ -7862,7 +7856,7 @@
   function saveFaceCenterSetup() {
     const payload = buildFaceCenterSetupPayload();
     if (!safeSetJson(FACE_CENTER_SETUP_STORAGE_KEY, payload, () => {
-      setFaceCenterSetupStatus("顔中心の保存に失敗しました（ブラウザの保存領域が使えないか、いっぱいの可能性があります）。");
+      setFaceCenterSetupStatus("Could not save the face center. Browser storage may be unavailable or full.");
     })) {
       return false;
     }
@@ -8048,20 +8042,20 @@
   function closeHairBundleSetupMode() {
     state.hairBundleSetupMode = false;
     hairBundleSetupDrag = null;
-    syncButtonPressed(ui.hairBundleSetupButton, "髪束を編集 ON", "髪束を編集 OFF", false);
+    syncButtonPressed(ui.hairBundleSetupButton, "Edit hair strands ON", "Edit hair strands OFF", false);
   }
 
   function ensureEyeCenters() {
     if (highlightEyesRaw) return highlightEyesRaw;
     if (!imagesReady) return null;
     highlightEyesRaw = cloneEyeCenters(DEFAULT_EYE_CENTERS);
-    setEyeSetupStatus("瞳位置: 推定値を使用中です。黒目や虹彩の中心に合わせてください。");
+    setEyeSetupStatus("Using estimated pupil positions. Align the markers with the centers of the pupils or irises.");
     return highlightEyesRaw;
   }
 
-  // 「自動でおまかせ」の瞳位置: 目を開けた画像と閉じた画像の違う所から、左右の瞳の中心を推定する。
-  // （以前は画像を見ずに 1024×1536 用の固定の位置へ置いていたので、ほかの大きさのキャラでは顎や胸に印が飛んだ。）
-  // 違いが一番大きいのは、まぶた・まつ毛（瞳より上・目尻側）なので、目の間隔に対して少し下・内側へ戻す。
+  // Estimate both pupil centers from differences between the open- and closed-eye images.
+  // Fixed coordinates for 1024×1536 could land on the chin or chest at other sizes.
+  // The largest changes tend to be above and outside the pupils, so shift the estimates down and inward.
   const EYE_ESTIMATE_MAX_EDGE = 512;
   const EYE_ESTIMATE_DOWN_SHIFT = 0.08;
   const EYE_ESTIMATE_INWARD_SHIFT = 0.04;
@@ -8081,7 +8075,7 @@
     }
     if (maxDiff <= 0) return null;
     const threshold = Math.max(24, maxDiff * 0.18);
-    // 左右の境目は、違いの重みつきの横の中心。
+    // Split at the horizontal center weighted by the image differences.
     let sumX = 0;
     let sumWeight = 0;
     for (let p = 0; p < count; p += 1) {
@@ -8105,9 +8099,10 @@
     const [left, right] = sides.map((side) => ({ x: side.x / side.n, y: side.y / side.n }));
     const dx = right.x - left.x;
     const dy = right.y - left.y;
-    // 左右に 1 つずつ、ほぼ同じ高さに無い時（片目だけ・別の所の違いなど）は、推定しない。
+    // Require one cluster per side at roughly the same height.
     if (dx < width * 0.04 || Math.abs(dy) > dx * 0.35) return null;
-    // 左右の間（境目の前後、左右の間隔の 10%）は、本物の目なら違いがほぼ無い。1 つの違いを割っただけの時は、ここに集まる。
+    // Real eyes have almost no change within 10% of their separation on either side of the split;
+    // splitting one cluster would concentrate the change there.
     let middle = 0;
     for (let p = 0; p < count; p += 1) {
       if (diff[p] >= threshold && Math.abs((p % width) - splitX) < dx * 0.1) middle += 1;
@@ -8144,13 +8139,13 @@
       const centers = eyeCentersFromPixelDifference(readPixels(openImage), readPixels(closedImage), w, h);
       return centers ? normalizeEyeCenters(centers.map((p) => ({ x: p.x / scale, y: p.y / scale }))) : null;
     } catch (error) {
-      console.warn("瞳位置の推定に失敗しました。", error);
+      console.warn("Could not estimate pupil positions.", error);
       return null;
     }
   }
 
   function fallbackEyeCentersForAvatar() {
-    // 1024×1536 では以前と同じ位置。ほかの大きさは比で置く（画像を見ない、仮の位置）。
+    // Keep the original positions at 1024×1536 and scale the fallback at other sizes, without inspecting the image.
     const sx = CROP.w / DEFAULT_AVATAR_IMAGE_SIZE.w;
     const sy = CROP.h / DEFAULT_AVATAR_IMAGE_SIZE.h;
     return DEFAULT_EYE_CENTERS.map((p) => ({ x: p.x * sx, y: p.y * sy }));
@@ -8160,26 +8155,26 @@
     const estimated = estimateEyeCentersFromExpressionImages(images.eyesOpenMouthClosed, images.eyesClosedMouthClosed);
     if (estimated) {
       highlightEyesRaw = cloneEyeCenters(estimated);
-      setEyeSetupStatus("目を開けた画像と閉じた画像の違いから、瞳位置を推定しました。ずれる時は編集ONで黒目や虹彩の中心へドラッグしてください。");
+      setEyeSetupStatus("Estimated pupil positions from the open- and closed-eye images. If needed, enable pupil editing and drag the markers to the centers of the pupils or irises.");
       return true;
     }
     highlightEyesRaw = cloneEyeCenters(fallbackEyeCentersForAvatar());
-    setEyeSetupStatus("瞳位置を画像から推定できなかったため、仮の位置に置きました。編集ONで黒目や虹彩の中心へドラッグしてください。");
+    setEyeSetupStatus("Could not estimate pupil positions from the images. Enable pupil editing and drag the provisional markers to the centers of the pupils or irises.");
     return true;
   }
 
   function saveEyeSetup() {
     const payload = buildEyeSetupPayload();
     if (!safeSetJson(EYE_SETUP_STORAGE_KEY, payload, () => {
-      setEyeSetupStatus("瞳位置の保存に失敗しました（ブラウザの保存領域が使えないか、いっぱいの可能性があります）。");
+      setEyeSetupStatus("Could not save pupil positions. Browser storage may be unavailable or full.");
     })) {
       return false;
     }
-    setEyeSetupStatus("瞳位置・範囲サイズ・回転を保存しました。新キャラ時は自動でおまかせまたは再編集してください。");
+    setEyeSetupStatus("Saved pupil positions, area sizes, and rotation. For a new character, place the points automatically or edit them again.");
     return true;
   }
 
-  function applyEyeSetupPayload(saved, statusText = "保存済みの瞳位置・範囲サイズ・回転を読み込みました。") {
+  function applyEyeSetupPayload(saved, statusText = "Loaded saved pupil positions, area sizes, and rotation.") {
     const centers = normalizeEyeCenters(saved?.centers);
     if (!centers) return false;
     highlightEyesRaw = centers;
@@ -8224,7 +8219,7 @@
 
   function autoDetectFaceDepthAnchors() {
     faceDepthAnchorsRaw = defaultFaceDepthAnchors();
-    setFaceDepthSetupStatus("顔奥行き点を自動でおまかせしました。ズレる点だけドラッグで調整してください。");
+    setFaceDepthSetupStatus("Face depth points placed automatically. Drag any points that need adjusting.");
     return true;
   }
 
@@ -8239,19 +8234,19 @@
   function saveFaceDepthSetup() {
     const payload = buildFaceDepthSetupPayload();
     if (!payload.anchors) {
-      setFaceDepthSetupStatus("保存する顔奥行き点がありません。自動でおまかせまたは点を編集ONで確認してください。");
+      setFaceDepthSetupStatus("No face depth points to save. Place them automatically or enable point editing to check.");
       return false;
     }
     if (!safeSetJson(FACE_DEPTH_SETUP_STORAGE_KEY, payload, () => {
-      setFaceDepthSetupStatus("顔奥行き点の保存に失敗しました（ブラウザの保存領域が使えないか、いっぱいの可能性があります）。");
+      setFaceDepthSetupStatus("Could not save face depth points. Browser storage may be unavailable or full.");
     })) {
       return false;
     }
-    setFaceDepthSetupStatus("顔奥行き点を保存しました。全設定保存にも含まれます。");
+    setFaceDepthSetupStatus("Face depth points saved. They are also included when you save all settings.");
     return true;
   }
 
-  function applyFaceDepthSetupPayload(saved, statusText = "保存済みの顔奥行き点を読み込みました。") {
+  function applyFaceDepthSetupPayload(saved, statusText = "Loaded saved face depth points.") {
     const anchors = normalizeFaceDepthAnchors(saved?.anchors);
     if (!anchors) return false;
     faceDepthAnchorsRaw = anchors;
@@ -8266,7 +8261,7 @@
 
   function autoDetectNeckPivot() {
     neckPivotRaw = defaultNeckPivot();
-    setNeckPivotSetupStatus("首支点を自動でおまかせしました。首の付け根にズレる場合はドラッグで調整してください。");
+    setNeckPivotSetupStatus("Neck pivot placed automatically. Drag it to the base of the neck if needed.");
     return true;
   }
 
@@ -8280,19 +8275,19 @@
   function saveNeckPivotSetup() {
     const payload = buildNeckPivotSetupPayload();
     if (!payload.pivot) {
-      setNeckPivotSetupStatus("保存する首支点がありません。自動でおまかせまたは首の支点を編集ONで確認してください。");
+      setNeckPivotSetupStatus("No neck pivot to save. Place it automatically or enable neck pivot editing to check.");
       return false;
     }
     if (!safeSetJson(NECK_PIVOT_SETUP_STORAGE_KEY, payload, () => {
-      setNeckPivotSetupStatus("首支点の保存に失敗しました（ブラウザの保存領域が使えないか、いっぱいの可能性があります）。");
+      setNeckPivotSetupStatus("Could not save the neck pivot. Browser storage may be unavailable or full.");
     })) {
       return false;
     }
-    setNeckPivotSetupStatus("首支点を保存しました。全設定保存にも含まれます。");
+    setNeckPivotSetupStatus("Neck pivot saved. It is also included when you save all settings.");
     return true;
   }
 
-  function applyNeckPivotSetupPayload(saved, statusText = "保存済みの首支点を読み込みました。") {
+  function applyNeckPivotSetupPayload(saved, statusText = "Loaded the saved neck pivot.") {
     const pivot = normalizeNeckPivot(saved?.pivot);
     if (!pivot) return false;
     neckPivotRaw = pivot;
@@ -8395,7 +8390,7 @@
 
   function resetHairBundleTemplate() {
     setHairBundleRigRaw(defaultHairBundleRig(), { normalized: true });
-    setHairBundleSetupStatus(`標準テンプレを配置しました。表示中: ${hairBundleFocusLabel()}。白丸は頭側、色丸は毛先に合わせてください。`);
+    setHairBundleSetupStatus(`Default template placed. Showing: ${hairBundleFocusLabel()}. Align white markers with the roots and colored markers with the tips.`);
     return true;
   }
 
@@ -8409,19 +8404,19 @@
   function saveHairBundleSetup() {
     const payload = buildHairBundleSetupPayload();
     if (!payload.bundles) {
-      setHairBundleSetupStatus("保存する髪束ラインがありません。標準テンプレまたは髪束を編集ONで確認してください。");
+      setHairBundleSetupStatus("No hair strand guides to save. Use the default template or enable hair strand editing to check.");
       return false;
     }
     if (!safeSetJson(HAIR_BUNDLE_SETUP_STORAGE_KEY, payload, () => {
-      setHairBundleSetupStatus("髪束ラインの保存に失敗しました（ブラウザの保存領域が使えないか、いっぱいの可能性があります）。");
+      setHairBundleSetupStatus("Could not save the hair strand guides. Browser storage may be unavailable or full.");
     })) {
       return false;
     }
-    setHairBundleSetupStatus("髪束ラインを保存しました。全設定保存にも含まれます。");
+    setHairBundleSetupStatus("Hair strand guides saved. They are also included when you save all settings.");
     return true;
   }
 
-  function applyHairBundleSetupPayload(saved, statusText = "保存済みの髪束ラインを読み込みました。") {
+  function applyHairBundleSetupPayload(saved, statusText = "Loaded saved hair strand guides.") {
     const bundles = normalizeHairBundleRig(saved?.bundles || saved);
     if (!bundles) return false;
     setHairBundleRigRaw(bundles, { normalized: true });
@@ -8510,10 +8505,10 @@
 
   function characterWizardHairGroupLabel(group) {
     return {
-      front: "前髪",
-      side: "横髪",
-      back: "後ろ髪",
-    }[group] || "髪束";
+      front: "Front hair",
+      side: "Side hair",
+      back: "Back hair",
+    }[group] || "Hair strands";
   }
 
   function characterWizardStepNumberText() {
@@ -8582,12 +8577,12 @@
       if (ui.hairBundleFocusSelect) ui.hairBundleFocusSelect.value = hairGroup;
       setHairBundleRigRaw(characterWizard.draft.hairBundles, { normalized: true });
       setPreviewTarget(0, 0);
-      setHairBundleSetupStatus(`${characterWizardHairGroupLabel(hairGroup)}だけ表示中。白丸を髪の生え際、色丸を毛先に合わせてください。`);
+      setHairBundleSetupStatus(`Showing only: ${characterWizardHairGroupLabel(hairGroup)}. Align white markers with the roots and colored markers with the tips.`);
     } else {
       if (state.hairBundleSetupMode) state.hairBundleSetupMode = false;
       hairBundleSetupDrag = null;
     }
-    syncButtonPressed(ui.hairBundleSetupButton, "髪束を編集 ON", "髪束を編集 OFF", state.hairBundleSetupMode);
+    syncButtonPressed(ui.hairBundleSetupButton, "Edit hair strands ON", "Edit hair strands OFF", state.hairBundleSetupMode);
   }
 
   function updateCharacterWizardSetupControls() {
@@ -8631,24 +8626,24 @@
     if (ui.characterWizardRetryButton) ui.characterWizardRetryButton.hidden = stepKey === "finish";
     if (ui.characterWizardOkButton) {
       ui.characterWizardOkButton.textContent = stepKey === "finish"
-        ? "完了して反映"
+        ? "Finish and apply"
         : characterWizardHairGroup(stepKey)
-          ? "この線でOK"
-          : "この点でOK";
+          ? "Use these guides"
+          : "Use this point";
     }
     const draftPoint = characterWizardPointForStep(stepKey);
     const currentPoint = draftPoint ? null : characterWizardCurrentPointForStep(stepKey);
     const point = draftPoint || currentPoint;
     const hairGroup = characterWizardHairGroup(stepKey);
     const defaultStatus = hairGroup
-      ? `${characterWizardHairGroupLabel(hairGroup)}の髪束ラインだけ表示中です。ズレた線をドラッグで直してください。`
+      ? `Showing guides for ${characterWizardHairGroupLabel(hairGroup)} only. Drag any guides that need adjusting.`
       : stepKey === "finish"
-        ? "完了すると、瞳位置・奥行き点・首支点・髪束・ハイライト・基準値をまとめて保存します。"
+        ? "Finishing saves pupil positions, face depth points, the neck pivot, hair strand guides, highlights, and the baseline."
         : draftPoint
-          ? `${def.label}: x=${Math.round(point.x)}, y=${Math.round(point.y)}。良ければ「この点でOK」。`
+          ? `${def.label}: x=${Math.round(point.x)}, y=${Math.round(point.y)}. Select “Use this point” to confirm.`
           : currentPoint
-            ? `現在の${def.label}: x=${Math.round(point.x)}, y=${Math.round(point.y)}。変更しないなら「この点でOK」、変更するならキャンバス上でクリックしてください。`
-          : `${def.label}をキャンバス上でクリックしてください。`;
+            ? `Current point (${def.label}): x=${Math.round(point.x)}, y=${Math.round(point.y)}. Select “Use this point” to keep it, or click the canvas to change it.`
+          : `Click the canvas to place this point: ${def.label}.`;
     setCharacterWizardStatus(statusText || defaultStatus);
     syncCharacterWizardHairStep();
   }
@@ -8675,7 +8670,7 @@
     state.hairBundleSetupMode = false;
     hairBundleSetupDrag = null;
     if (ui.characterWizardPanel) ui.characterWizardPanel.hidden = true;
-    syncButtonPressed(ui.hairBundleSetupButton, "髪束を編集 ON", "髪束を編集 OFF", false);
+    syncButtonPressed(ui.hairBundleSetupButton, "Edit hair strands ON", "Edit hair strands OFF", false);
     updateCharacterWizardSetupControls();
   }
 
@@ -8700,12 +8695,12 @@
     if (hairGroup) {
       characterWizard.draft.hairBundles = resetHairBundleGroupToDefault(currentHairBundleRig(), hairGroup);
       setHairBundleRigRaw(characterWizard.draft.hairBundles, { normalized: true });
-      updateCharacterWizardUi(`${characterWizardHairGroupLabel(hairGroup)}の線を標準テンプレに戻しました。白丸は生え際、色丸は毛先に合わせてください。`);
+      updateCharacterWizardUi(`Restored the default guides for ${characterWizardHairGroupLabel(hairGroup)}. Align white markers with the roots and colored markers with the tips.`);
       return true;
     }
     if (!defaults[stepKey]) return false;
     setCharacterWizardPointForStep(defaults[stepKey], stepKey);
-    updateCharacterWizardUi(`${CHARACTER_WIZARD_STEP_DEFS[stepKey].label}を自動配置しました。必要ならクリックし直せます。`);
+    updateCharacterWizardUi(`Point placed automatically: ${CHARACTER_WIZARD_STEP_DEFS[stepKey].label}. Click the canvas to move it if needed.`);
     return true;
   }
 
@@ -8716,7 +8711,7 @@
     if (hairGroup) {
       characterWizard.draft.hairBundles = resetHairBundleGroupToDefault(currentHairBundleRig(), hairGroup);
       setHairBundleRigRaw(characterWizard.draft.hairBundles, { normalized: true });
-      updateCharacterWizardUi(`${characterWizardHairGroupLabel(hairGroup)}の線を標準テンプレに戻しました。`);
+      updateCharacterWizardUi(`Restored the default guides for ${characterWizardHairGroupLabel(hairGroup)}.`);
       return;
     }
     const def = CHARACTER_WIZARD_STEP_DEFS[stepKey];
@@ -8725,7 +8720,7 @@
       for (let i = 0; i < def.pointPath.length - 1; i += 1) target = target[def.pointPath[i]];
       target[def.pointPath[def.pointPath.length - 1]] = null;
     }
-    updateCharacterWizardUi(`${def?.label || "現在の点"}を置き直してください。`);
+    updateCharacterWizardUi(`Click to reposition: ${def?.label || "Current point"}.`);
   }
 
   function moveCharacterWizardStep(delta) {
@@ -8743,7 +8738,7 @@
     if (stepKey === "finish") {
       if (applyCharacterWizardDraft(characterWizard.draft)) {
         closeCharacterWizard();
-        setEditStatus("新キャラセットアップを反映しました。画像込み .purupuru 保存でバックアップできます。");
+        setEditStatus("Character setup applied. To make a backup, select “Save .purupuru with images.”");
       }
       return;
     }
@@ -8771,7 +8766,7 @@
     const pivot = normalizeNeckPivot(draft?.neckPivot);
     const hairRig = normalizeHairBundleRig(draft?.hairBundles) || defaultHairBundleRig();
     if (!center || !anchors || !pivot) {
-      setEditStatus("新キャラセットアップの点が不足しています。もう一度ウィザードを確認してください。");
+      setEditStatus("Character setup is missing points. Review the wizard and try again.");
       return false;
     }
     const wizardEyeCenters = normalizeEyeCenters([anchors.leftEye, anchors.rightEye]) || [anchors.leftEye, anchors.rightEye];
@@ -8780,8 +8775,8 @@
     faceDepthAnchorsRaw = anchors;
     neckPivotRaw = pivot;
     setHairBundleRigRaw(hairRig, { normalized: true });
-    // 新キャラ用の顔中心・目・鼻・口・顎を反映した後に、顔/髪の既定デフォーマも作り直す。
-    // 旧キャラの固定形状を引き継がず、ウィザードで選んだ点を基準にする。
+    // Rebuild the default face and hair deformers using the wizard's new face center,
+    // eyes, nose, mouth, and chin, instead of retaining the previous character's shape.
     deformers = createDefaultDeformers();
     safeSetJson(STORAGE_KEY, deformers);
     resetCharacterWizardHighlightFromEyes(wizardEyeCenters);
@@ -8791,7 +8786,7 @@
     saveNeckPivotSetup();
     saveHairBundleSetup();
     saveHighlightSetup();
-    captureBaselineSettings("新キャラセットアップ完了");
+    captureBaselineSettings("Character setup complete");
     tryRememberAllSettingsPayload(buildAllSettingsPayload({ includeItemImages: false }));
     updateAllChangedBadges();
     markActiveCharacterDirty("settings", "character-wizard-finish");
@@ -8841,7 +8836,7 @@
     if (!imagesReady) return null;
     highlightPointsRaw = derivedHighlightPointsFromEyes();
     if (highlightPointsRaw) {
-      setHighlightSetupStatus("ハイライト位置: 瞳中心から仮配置しました。ズレる時だけ編集してください。");
+      setHighlightSetupStatus("Provisional highlights placed from pupil centers. Edit them only if needed.");
     }
     return highlightPointsRaw;
   }
@@ -8850,10 +8845,10 @@
     highlightPointsRaw = derivedHighlightPointsFromEyes();
     if (highlightPointsRaw) {
       subHighlightPointsRaw = derivedSubHighlightPointsFromMain();
-      setHighlightSetupStatus("ハイライト位置を瞳中心から自動配置しました。必要ならドラッグで調整してください。");
+      setHighlightSetupStatus("Highlights placed automatically from pupil centers. Drag them to adjust if needed.");
       return true;
     }
-    setHighlightSetupStatus("ハイライト位置を自動配置できませんでした。先に瞳位置を確認してください。");
+    setHighlightSetupStatus("Could not place highlights automatically. Check pupil positions first.");
     return false;
   }
 
@@ -8906,19 +8901,19 @@
   function saveHighlightSetup() {
     const payload = buildHighlightSetupPayload();
     if (!payload.points) {
-      setHighlightSetupStatus("保存するハイライト位置がありません。自動でおまかせまたはハイライトを配置ONで確認してください。");
+      setHighlightSetupStatus("No highlight positions to save. Place them automatically or enable highlight placement to check.");
       return false;
     }
     if (!safeSetJson(HIGHLIGHT_SETUP_STORAGE_KEY, payload, () => {
-      setHighlightSetupStatus("ハイライト位置の保存に失敗しました（ブラウザの保存領域が使えないか、いっぱいの可能性があります）。");
+      setHighlightSetupStatus("Could not save highlight positions. Browser storage may be unavailable or full.");
     })) {
       return false;
     }
-    setHighlightSetupStatus("ハイライト位置・サブ設定・大きさ・横幅を保存しました。");
+    setHighlightSetupStatus("Saved highlight positions, secondary highlight settings, size, and width.");
     return true;
   }
 
-  function applyHighlightSetupPayload(saved, statusText = "保存済みのハイライト位置を読み込みました。") {
+  function applyHighlightSetupPayload(saved, statusText = "Loaded saved highlight positions.") {
     const points = normalizeHighlightPoints(saved?.points);
     if (!points) return false;
     highlightPointsRaw = points;
@@ -9065,16 +9060,16 @@
     const dt = animationSeconds - blinkBounceTriggerTime - delay;
     if (dt < 0 || dt > 0.95) return { x: 0, y: 0 };
     const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);
-    const ANTICIP = 0.04; // きゅっと縮む予備動作(40ms)
-    const SWELL = 0.082; // 早めにぷるんと膨らむ(82ms)
+    const ANTICIP = 0.04; // Brief anticipation squash (40 ms).
+    const SWELL = 0.082; // Quick swell (82 ms).
     if (dt < ANTICIP) {
-      // きゅっと縮む(予備動作): 小さくなる部分を強め、ぷるん前のメリハリを出す
+      // Emphasize the initial squash for contrast before the bounce.
       const t = dt / ANTICIP;
       const v = -smoother(t) * 0.16;
       return { x: v, y: v };
     }
     if (dt < ANTICIP + SWELL) {
-      // 縮んだ位置から膨らむ: 縦を少し強めにして、目のツヤがぷるんと戻る感じ
+      // Swell slightly more vertically so the eye highlight bounces back.
       const t = (dt - ANTICIP) / SWELL;
       const e = smoother(t);
       return {
@@ -9082,7 +9077,7 @@
         y: lerp(-0.16, 0.42, e),
       };
     }
-    // 膨らんだ後、横と縦で少し違う周期の減衰振動 = 機械的ではない有機的なぷるん
+    // Use slightly different damping periods on each axis for a less mechanical bounce.
     const bt = dt - (ANTICIP + SWELL);
     const decay = Math.exp(-bt * 4.2);
     const oscX = Math.cos(TAU * bt * 4.0) * 0.78 + Math.sin(TAU * bt * 6.9 + 0.25) * 0.22;
@@ -9098,7 +9093,7 @@
   }
 
   function highlightFilmWobbleAmount(value = state.highlightFilmWobble) {
-    // 100%でも強すぎないよう、表示値の半分を内部強度として使う。
+    // Use half the displayed intensity to keep the effect subtle even at 100%.
     return clamp(Number(value) || 0, 0, 100) / 200;
   }
 
@@ -9122,14 +9117,13 @@
     if (dt < 0 || dt > BLINK_SLIDE_DURATION) return { x: 0, y: 0 };
     const smoother = (t) => t * t * t * (t * (t * 6 - 15) + 10);
     if (dt < ANTICIP) {
-      // 目が開いた直後に下へ入って、縦方向のぷるんにメリハリを出す。横はごく微量。
+      // Dip as soon as the eye opens to accent the vertical bounce, with very little horizontal movement.
       const v = smoother(dt / ANTICIP);
       return { x: -0.35 * v, y: 9.6 * v };
     }
     const bt = (dt - ANTICIP) * BLINK_SLIDE_SPEED;
-    // 下方向を主役にした3回バウンド。
-    // 各サイクルは「下へ落ちる → 定位置へ戻る」を必ず完了させる。
-    // BLINK_SLIDE_SPEEDで時間だけ圧縮し、動きの形と強さは保つ。
+    // Three downward bounces, each returning to rest before the next.
+    // BLINK_SLIDE_SPEED compresses time without changing the motion's shape or strength.
     const liquidBounce = (start, duration, height, fallPortion = 0.32) => {
       const p = (bt - start) / duration;
       if (p < 0 || p > 1) return 0;
@@ -9170,7 +9164,7 @@
     const elapsed = Math.max(0, nowMs - blinkEvent.phaseStartedAt);
 
     if (blinkEvent.phase === "closing") {
-      // 閉じ始めだけ見える光を軽く潰し、まぶたへ吸い込まれる感じを出す。
+      // Slightly squash the highlight just as the eye closes so it seems to tuck under the lid.
       const t = smoother(clamp(elapsed / Math.max(1, step.closeMs * 0.52), 0, 1));
       return {
         slideX: -0.16 * t,
@@ -9182,7 +9176,7 @@
     }
 
     if (blinkEvent.phase === "opening") {
-      // 開き始めは光が少し遅れて戻り、最後に小さく弾む。
+      // Let the highlight return a little after the eye opens, then bounce lightly.
       const visibleStart = step.openMs * 0.42;
       if (elapsed < visibleStart) return neutral;
       const t = clamp((elapsed - visibleStart) / Math.max(1, step.openMs - visibleStart), 0, 1);
@@ -9200,9 +9194,9 @@
     return neutral;
   }
 
-  // 縦揺れ: 目ハイライト画像だけに足す、まばたき後の下方向バウンド + 顔向き同期の反射スライド。
-  // 時間ベースのランダム揺れではなく、左右の目で同じ動きを使う。
-  // 涙レンズ歪みとは別処理にして、黒目/虹彩本体は動かさない。
+  // Only eye highlights get the downward bounce after blinking and the face-driven reflection shift.
+  // Both eyes use the same motion instead of random motion over time.
+  // This is separate from tear-lens distortion and leaves the pupils and irises in place.
   function computeHighlightFilmWobble(value = state.highlightFilmWobble) {
     const amount = highlightFilmWobbleAmount(value);
     if (amount <= 0) {
@@ -9223,7 +9217,7 @@
     const gy = highlightGyroY;
     const lagX = highlightGyroLagX;
     const lagY = highlightGyroLagY;
-    const FACE_REFLECTION_SLIDE_SCALE = 0.25; // 顔向き連動の反射スライドだけを控えめにする。
+    const FACE_REFLECTION_SLIDE_SCALE = 0.25; // Reduce only the face-driven reflection shift.
     const faceSlideX = clamp(-(gx * 13 + lagX * 28), -24, 24) * FACE_REFLECTION_SLIDE_SCALE;
     const faceSlideY = clamp(-(gy * 7 + lagY * 16), -14, 14) * FACE_REFLECTION_SLIDE_SCALE;
     const tilt = clamp(-(gx * 3.2 + lagX * 6), -8, 8);
@@ -9250,14 +9244,14 @@
 
     const eyeCenters = ensureEyeCenters();
     if (eyeCenters) {
-      // 涙レンズ歪みもこのキャッシュを使うため、ハイライト表示OFFでも更新する。
+      // Tear-lens distortion shares this cache, so update it even with highlights off.
       highlightEyesWarped = eyeCenters.map((e) => faceWarpPoint(e.x, e.y));
     } else {
       highlightEyesWarped = null;
     }
 
-    // まばたき後のバウンス(縦横独立)。右目をほんの少し遅らせて有機感を出す。
-    // このパルスは涙レンズ歪みも使うため、目ハイライト表示OFFでも更新する。
+    // Bounce independently on each axis after blinking; slightly delay the right eye.
+    // Tear-lens distortion shares the pulse, so update it even with highlights off.
     const left = computeBounceXY(0);
     const right = computeBounceXY(0.026);
     highlightPulseLeftTargetX = 1 + left.x;
@@ -9271,24 +9265,24 @@
     highlightPulseRightY = lerp(highlightPulseRightY, highlightPulseRightTargetY, follow);
   }
 
-  // 顔ワープの上に、視差(顔と前髪の間の立体感)とぷるぷるスケールを重ねる
+  // Add depth parallax between the face and front hair, plus bounce scaling, to the face warp.
   function highlightWarpPoint(x, y, filmWobbleValue = state.highlightFilmWobble) {
     const p0 = faceWarpPoint(x, y);
-    // 立体感: 顔(0)と前髪(+11)の間の視差。顔より少し手前に動く。
+    // Parallax between the face (0) and front hair (+11) moves the highlight slightly ahead of the face.
     const ax = state.angleX * (state.angleStrength / 100);
     const ay = state.angleY * (state.angleStrength / 100);
     const shiftX = ax * 3;
     const shiftY = ay * 3;
     const p = { x: p0.x + shiftX, y: p0.y + shiftY };
     if (!highlightEyesWarped) return p;
-    // 基準点(瞳中心)にも同じ視差シフトを足して、ぷるぷるのスケール基準を一致させる
+    // Shift the pupil center by the same parallax to keep the bounce anchored there.
     const le = { x: highlightEyesWarped[0].x + shiftX, y: highlightEyesWarped[0].y + shiftY };
     const re = { x: highlightEyesWarped[1].x + shiftX, y: highlightEyesWarped[1].y + shiftY };
     const useLeft =
       (p.x - le.x) * (p.x - le.x) + (p.y - le.y) * (p.y - le.y) <=
       (p.x - re.x) * (p.x - re.x) + (p.y - re.y) * (p.y - re.y);
     const eye = useLeft ? le : re;
-    // 縦横独立のスケール(スクイズ&ストレッチでぷるぷる)
+    // Scale each axis independently for squash and stretch.
     const scaleX = useLeft ? highlightPulseLeftX : highlightPulseRightX;
     const scaleY = useLeft ? highlightPulseLeftY : highlightPulseRightY;
     const scaled = {
@@ -9297,7 +9291,7 @@
     };
     const film = computeHighlightFilmWobble(filmWobbleValue);
     if (film.amount <= 0) return scaled;
-    // 中心軸を少しずらして回すことで、反射膜が瞳表面を薄く滑る感じを作る。
+    // Rotate about a slightly offset center so the reflection slides over the pupil.
     const pivot = {
       x: eye.x + film.pivotX,
       y: eye.y + film.pivotY,
@@ -9346,7 +9340,7 @@
     const lensRot = eyeLensRotationForIndex(bestIndex);
     const pulseX = (useLeft ? highlightPulseLeftX : highlightPulseRightX) - 1;
     const pulseY = (useLeft ? highlightPulseLeftY : highlightPulseRightY) - 1;
-    // 50%で旧100%相当。100%まで上げた時の上限を広げる。
+    // The old 100% is now 50%, leaving room for a stronger effect at the new maximum.
     const strength = state.tearLensStrength / 25;
     const mask = Math.pow(1 - bestR2, 2.2);
     const shimmer =
@@ -9409,7 +9403,7 @@
       await audioEngine.startMic();
       micOn = true;
       if (ui.micButton) {
-        setButtonLabel(ui.micButton, "マイク停止");
+        setButtonLabel(ui.micButton, "Stop mic");
         ui.micButton.setAttribute("aria-pressed", "true");
         ui.micButton.classList.add("is-active");
       }
@@ -9417,7 +9411,7 @@
       audioEngine.stopMic();
       micOn = false;
       if (ui.micButton) {
-        setButtonLabel(ui.micButton, "マイク開始");
+        setButtonLabel(ui.micButton, "Start mic");
         ui.micButton.setAttribute("aria-pressed", "false");
         ui.micButton.classList.remove("is-active");
       }
@@ -9432,7 +9426,7 @@
     audioEngine.stopMic();
     micOn = false;
     if (ui.micButton) {
-      setButtonLabel(ui.micButton, "マイク開始");
+      setButtonLabel(ui.micButton, "Start mic");
       ui.micButton.setAttribute("aria-pressed", "false");
       ui.micButton.classList.remove("is-active");
     }
@@ -9443,18 +9437,18 @@
     if (faceTracker.isRunning()) return;
     setRangePreviewDirection(null);
     if (ui.faceTrackButton) ui.faceTrackButton.disabled = true;
-    setFaceTrackStatus("顔トラッキング: 起動中...");
+    setFaceTrackStatus("Face tracking: Starting…");
     try {
       await faceTracker.start();
       if (ui.faceTrackButton) {
-        setButtonLabel(ui.faceTrackButton, "顔トラッキング停止");
+        setButtonLabel(ui.faceTrackButton, "Stop face tracking");
         ui.faceTrackButton.setAttribute("aria-pressed", "true");
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      setFaceTrackStatus(`顔トラッキング: ${message}`, true);
+      setFaceTrackStatus(`Face tracking: ${message}`, true);
       if (ui.faceTrackButton) {
-        setButtonLabel(ui.faceTrackButton, "顔トラッキング開始");
+        setButtonLabel(ui.faceTrackButton, "Start face tracking");
         ui.faceTrackButton.setAttribute("aria-pressed", "false");
       }
     } finally {
@@ -9466,10 +9460,10 @@
     if (!faceTracker) return;
     faceTracker.stop();
     if (ui.faceTrackButton) {
-      setButtonLabel(ui.faceTrackButton, "顔トラッキング開始");
+      setButtonLabel(ui.faceTrackButton, "Start face tracking");
       ui.faceTrackButton.setAttribute("aria-pressed", "false");
     }
-    setFaceTrackStatus("顔トラッキング: OFF（マウス操作）");
+    setFaceTrackStatus("Face tracking: Off (mouse control)");
   }
 
   function rangePreviewTarget(direction) {
@@ -9510,7 +9504,7 @@
   function setRangePreviewDirection(direction) {
     state.rangePreviewDirection = direction || null;
     if (state.rangePreviewDirection) {
-      // 方向プレビュー開始時は全 setup ツールを解除する。再帰を避けるため resetPreview:false。
+      // Turn off all setup tools when starting a direction preview. Use resetPreview:false to avoid recursion.
       setActiveSetupTool(null, { resetPreview: false });
     }
     applyRangePreviewTarget(state.rangePreviewDirection);
@@ -9525,7 +9519,7 @@
   function updateMouseFollowButton() {
     if (!ui.mouseFollowButton) return;
     const idleLocksMouse = state.idleMotionEnabled;
-    setButtonLabel(ui.mouseFollowButton, idleLocksMouse ? "マウス追従 停止中" : `マウス追従 ${state.mouseFollowEnabled ? "ON" : "OFF"}`);
+    setButtonLabel(ui.mouseFollowButton, idleLocksMouse ? "Mouse tracking paused" : `Mouse tracking ${state.mouseFollowEnabled ? "ON" : "OFF"}`);
     ui.mouseFollowButton.setAttribute("aria-pressed", String(!idleLocksMouse && state.mouseFollowEnabled));
     ui.mouseFollowButton.disabled = idleLocksMouse;
   }
@@ -9540,7 +9534,7 @@
     const now = performance.now();
     if (now - lastFaceTrackUiUpdate > 250) {
       lastFaceTrackUiUpdate = now;
-      setFaceTrackStatus(`顔トラッキング: ON  顔向き ${Math.round(x * 100)}, ${Math.round(y * 100)}`);
+      setFaceTrackStatus(`Face tracking: On · Direction ${Math.round(x * 100)}, ${Math.round(y * 100)}`);
     }
   }
 
@@ -9554,7 +9548,7 @@
         }
         image.decode().catch(() => {}).then(() => resolve(image));
       };
-      image.onerror = () => reject(new Error(`画像を読み込めません: ${src}`));
+      image.onerror = () => reject(new Error(`Could not load image: ${src}`));
       image.src = encodeURI(src);
     });
   }
@@ -9581,23 +9575,22 @@
         }
       }
       if (avatarPackageImageVersion !== packageImageVersionAtStart) {
-        // 起動直後に .purupuru を読み込んだ場合、遅れて完了した初期素材ロードで
-        // パッケージ内画像を上書きしない。
+        // Do not let late startup assets overwrite images from a .purupuru file loaded during startup.
         imagesReady = true;
         setStatus("ready");
         return;
       }
       if (missing.length > 0) {
-        loadError = `必須素材を読み込めません: ${missing.join(", ")}`;
+        loadError = `Could not load required assets: ${missing.join(", ")}`;
         setStatus("error");
         return;
       }
       applyLoadedAvatarImages(loadedImages);
       try {
-        await applyAllSettingsPayload(await loadDefaultSettingsPayload(), "デフォルト設定を読み込みました。");
+        await applyAllSettingsPayload(await loadDefaultSettingsPayload(), "Loaded default settings.");
       } catch (error) {
-        console.warn("デフォルト設定の読み込みをスキップしました。", error);
-        setEditStatus("デフォルト設定を読み込めなかったため、基本設定で起動しました。");
+        console.warn("Skipped loading default settings.", error);
+        setEditStatus("Could not load default settings. Started with basic settings instead.");
       }
       setStatus("ready");
     } catch (error) {
@@ -9688,9 +9681,8 @@
 
   function randomIdleMotionTarget() {
     const roll = Math.random();
-    // 「ほぼ静止」「正面戻り」「左右へ視線を流す」を混ぜる。
-    // 以前の値は小さすぎて、デフォルト可動範囲では動いていないように見えたため、
-    // マウスで顔をゆっくり動かしていると分かる程度まで振れ幅を広げる。
+    // Alternate between holding nearly still, returning to center, and looking side to side.
+    // The wider swing stays visible at the default range and resembles slow mouse-driven motion.
     if (roll < 0.12) return idleMotionTargetFromRaw(randomBetween(-0.18, 0.18), randomBetween(-0.12, 0.12));
     if (roll < 0.18) return idleMotionTargetFromRaw(0, 0);
     const sideBias = Math.random() < 0.5 ? -1 : 1;
@@ -9850,8 +9842,8 @@
       contextLost = true;
     });
     meshCanvas.addEventListener("webglcontextrestored", () => {
-      // 既存のprogram/buffer/textureは復元後に無効になるため、
-      // 次回drawでCanvas2Dフォールバックへ切り替える。
+      // Existing programs, buffers, and textures are invalid after restoration;
+      // use the Canvas 2D fallback on the next draw.
       contextLost = true;
     });
 
@@ -10070,8 +10062,8 @@
         gl.vertexAttribPointer(texcoordLocation, 2, gl.FLOAT, false, 0, 0);
 
         gl.enable(gl.BLEND);
-        // テクスチャは乗算済みアルファでアップロードしているため、乗算済み用のブレンド式を使う。
-        // これでアルファ境界（透明ピクセルのRGB=黒）が線形補間で黒く滲む「黒フリンジ」を防ぐ。
+        // Use premultiplied-alpha blending to match uploaded textures and avoid
+        // black fringes from linear interpolation at the edges of transparent pixels.
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
       },
@@ -10092,13 +10084,13 @@
         targetCtx.drawImage(meshRenderer.canvas, 0, 0);
         return;
       } catch (error) {
-        console.warn("WebGLメッシュ描画に失敗したためCanvas描画へ切り替えます。", error);
+        console.warn("WebGL mesh drawing failed. Switching to Canvas 2D.", error);
         meshRenderer.dispose?.();
         meshRenderer = null;
       }
     }
 
-    // WebGLが使えない/失敗した環境ではCanvas 2Dの三角形メッシュで描く。
+    // Draw the triangle mesh in Canvas 2D if WebGL is unavailable or fails.
     const srcGrid = [];
     const dstGrid = [];
     for (let y = 0; y <= rows; y += 1) {
@@ -10214,8 +10206,8 @@
   }
 
   function faceHeadMask(x, y) {
-    // 顔PNGの頭部だけにかける楕円マスク。
-    // 固定座標ではなく、ウィザード/奥行き点編集で選んだ左右目・鼻・口・顎から顔範囲を作る。
+    // Mask just the head with an ellipse based on the eye, nose, mouth, and chin points
+    // chosen in the wizard or the face depth editor, not fixed coordinates.
     const metrics = currentFaceRigMetrics();
     const u = (x - metrics.center.x) / metrics.radiusX;
     const v = (y - metrics.center.y) / metrics.radiusY;
@@ -10241,7 +10233,7 @@
   }
 
   function faceDepthMap(x, y, mask = faceHeadMask(x, y)) {
-    // パーツ分けなしの疑似奥行き。鼻筋・口・顎の中心線を深く、目/頬を中間、輪郭を浅くする。
+    // Simulate depth without separate parts: deepest along the nose, mouth, and chin, then eyes and cheeks, then the outline.
     if (mask <= 0.001) return 0;
 
     const metrics = currentFaceRigMetrics();
@@ -10285,7 +10277,7 @@
   function applyFaceFeatureTurnWarp(x, y, point, amount, sign, mask, depth) {
     const metrics = currentFaceRigMetrics();
     const anchors = metrics.anchors;
-    // 鼻マスクは縦方向を最初から絞り、口マスク側のガードを重ねずに分離する。
+    // Narrow the nose mask vertically so it stays separate from the mouth mask.
     const noseMask = faceFeatureMask(x, y, anchors.nose.x, anchors.nose.y, Math.max(30, metrics.eyeDistance * 0.18), Math.max(36, metrics.eyeDistance * 0.23)) * mask;
     const noseBridgeMask = faceFeatureMask(x, y, anchors.nose.x, lerp(metrics.eyeMid.y, anchors.nose.y, 0.46), Math.max(36, metrics.eyeDistance * 0.21), Math.max(56, metrics.eyeDistance * 0.34)) * mask;
     const leftEyeMask = faceFeatureMask(x, y, anchors.leftEye.x, anchors.leftEye.y, Math.max(56, metrics.eyeDistance * 0.4), Math.max(34, metrics.eyeDistance * 0.24)) * mask;
@@ -10296,8 +10288,8 @@
     const motionScale = metrics.scale;
     const mouthTurnDampen = 1 - clamp(mouthMotionLevel, 0, 1) * 0.32;
 
-    // 顔全体は前段のプレーン回転に任せ、ここでは鼻筋・目・口・顎アンカー周辺だけを控えめに局所パララックスさせる。
-    // 口元は口パク時のぷに変形と重なるため、開口中は少し弱める。
+    // The preceding plane rotation handles the full face. Add subtle local parallax only around the nose, eye, mouth, and chin anchors.
+    // Reduce it around the open mouth to avoid overdoing deformation during lip sync.
     point.x += sign * amount * motionScale * (
       noseMask * 60 +
       noseBridgeMask * 10 +
@@ -10305,7 +10297,7 @@
       mouthMask * 7 * mouthTurnDampen +
       chinMask * 6
     );
-    // 顔面が横向きに倒れる時、鼻だけ真横移動だと貼り付き感が出るため、鼻先を少し下へ落とす。
+    // Lower the nose tip slightly when the face turns sideways so it does not look pasted on.
     point.y += amount * motionScale * (noseMask * 9 + noseBridgeMask * 1.2) + amount * depth * motionScale * (mouthMask * 0.45 + chinMask * 0.65);
     return point;
   }
@@ -10317,7 +10309,7 @@
     const yaw = clamp(state.angleX * (state.angleStrength / 100), -1.6, 1.6);
     const yawAmount = Math.min(1.25, Math.abs(yaw));
     const amount = yawAmount * depthStrength;
-    // 立体上下補正は、横方向の奥行き量を下げても効きが消えないよう半独立にする。
+    // Keep vertical depth correction partly independent so lowering horizontal depth does not remove it.
     const verticalAmount = yawAmount * verticalDepth * (0.55 + depthStrength * 0.45);
     if (amount <= 0.001 && verticalAmount <= 0.001) return point;
 
@@ -10334,8 +10326,8 @@
     const featureDepthBlend = smoothstep(0.01, 0.15, depthStrength);
     const localAmount = Math.min(0.46, yawAmount * featureDepthBlend * (0.2 + depthStrength * 0.8));
 
-    // 広域の立体ワープは前段の顔プレーン回転と競合して歪みに見えやすい。
-    // ここでは斜め補正用の上下ねじれだけを残し、横方向の立体感はアンカー周辺の局所マスクで足す。
+    // A broad depth warp can conflict with face plane rotation and look distorted.
+    // Keep only the vertical twist for diagonal correction; the anchor masks supply horizontal depth.
     const twistY = sign * verticalAmount * u * mask * (8 + depth * 12 + lower * 5 - upper * 4);
 
     point.y += twistY;
@@ -10359,7 +10351,7 @@
     const yaw = clamp(state.angleX * (state.angleStrength / 100), -1.6, 1.6);
     const pitch = clamp(state.angleY * (state.angleStrength / 100), -1.6, 1.6);
     const yawBlend = smoothstep(0.12, 0.82, Math.abs(yaw));
-    // デフォルトの下方向可動範囲は30%なので、弱い下向きでも少し分かるように早めに効かせる。
+    // Apply the effect early so small downward tilts are visible within the default 30% range.
     const pitchBlend = smoothstep(0.05, 0.38, Math.abs(pitch));
     const depthBlend = 0.68 + Math.min(1, faceTurnDepthAmount()) * 0.28;
     const amount = yawBlend * pitchBlend * depthBlend;
@@ -10400,7 +10392,7 @@
     const upperBand = (1 - smoothstep(metrics.eyeMid.y - metrics.eyeDistance * 0.68, metrics.eyeMid.y + metrics.eyeDistance * 0.24, y)) * mask;
 
     if (pitch > 0) {
-      // downLeft / downRight 相当。口そのものは揺らさず、顎と頬だけを少し丸くする。
+      // For downLeft / downRight, round the chin and cheeks slightly without moving the mouth.
       const down = amount;
       const mouthGuard = 1 - mouthMask * 0.82;
       point.y += down * featureScale * (chinMask * 6.2 + cheekMask * 2.1 + lowerBand * 2.4 * mouthGuard);
@@ -10410,7 +10402,7 @@
       point.y += sign * down * featureScale * u * lowerBand * 0.85 * mouthGuard;
     }
     else {
-      // upLeft / upRight 相当。効果は地味なので、額側だけ弱く持ち上げる。
+      // For upLeft / upRight, keep the effect subtle by lifting only the forehead a little.
       const up = amount * 0.58;
       point.y -= up * featureScale * (upperBand * (1.8 + depth * 0.8) + eyeMask * 0.4);
       point.y += up * featureScale * chinMask * 0.7;
@@ -10497,7 +10489,7 @@
     const side = clamp((x - mouth.x) / Math.max(130, metrics.eyeDistance * 0.86), -1, 1);
     const openStretch = clamp(mouthMotionLevel, 0, 1);
 
-    // 口が大きく開いた時だけ、口下〜顎を少し下げ、頬を外側/下方向へ逃がす。
+    // Only for a wide-open mouth, lower the area below it and shift the cheeks outward and down.
     point.y += amount * featureScale * (mouthMask * 1.8 + chinMask * 6.2 + cheekMask * 2.0 + lowerBand * 3.8);
     point.x += side * amount * featureScale * (cheekMask * 2.6 + lowerBand * 1.1);
     point.y += lowerBand * openStretch * featureScale * 1.6;
@@ -10510,7 +10502,7 @@
     p = faceTurnWarpPoint(x, y, p);
     p = applyDiagonalFaceWarp(x, y, p);
 
-    // 声に合わせた軽いぷに感。表情PNG全体を崩しすぎないよう弱め。
+    // Keep voice-driven bounce subtle so it does not distort the whole expression.
     const voice = voiceLevel * pyokoScale();
     p.x += nx * voice * 3.5 * dome;
     p.y += -Math.abs(nx) * voice * 1.5 * dome + lowerMask * voice * 2.5;
@@ -10626,11 +10618,11 @@
     };
   }
 
-  // 髪のバネ物理を最大刻み幅つきサブステップで積分更新（★1 angleX 遅延 / ★2 波形慣性化 / ★3 伸びキャッシュ）。
-  // tick 内の updateVoice 後・render 前に呼ぶ。delta が大きい（タブ復帰等）場合はサブステップ分割で発散防止。
+  // Integrate hair springs with bounded substeps: ★1 angleX lag, ★2 wave inertia, ★3 cached stretch.
+  // Run after updateVoice and before render in tick; subdividing large deltas prevents divergence after tab switches.
   const HAIR_MAX_SUBSTEP_DT = 1 / 120;
-  // ★6 連鎖化の強さ: 0=全バケットが頭を直接追う(従来) .. 1=完全に1段前のみを追う。
-  // 高いほど根元→毛先への伝播が強調され、むち状のしなりが出る。
+  // ★6 Chain strength: at 0 every bucket follows the head directly; at 1 each follows only its predecessor.
+  // Higher values emphasize root-to-tip propagation for a whip-like bend.
   const HAIR_CHAIN_FOLLOW = 0.68;
   const HAIR_ANGLE_LAG_X = 18;
   const HAIR_ANGLE_LAG_Y = 8;
@@ -10640,13 +10632,13 @@
   const HAIR_HEAD_LAG_Y = 0.85;
   const HAIR_HEAD_LAG_LIMIT_X = 30;
   const HAIR_HEAD_LAG_LIMIT_Y = 18;
-  // ★9 縦スカッシュ&ストレッチ: 頭の縦移動速度に応じて髪を横に開閉する。
-  // 下降時=圧縮で外へ開き外側毛先が浮く / 上昇時=伸長で内へ窄まる（体積保存の見た目・参考動画の縦揺れ準拠）。
+  // ★9 Vertical squash and stretch: hair spreads as the head descends and narrows as it rises.
+  // Outer tips lift during compression to preserve apparent volume, matching the reference motion.
   const HAIR_VERT_SQUASH_VEL = 0.014;
   const HAIR_VERT_SQUASH_FRONT = 5.5;
   const HAIR_VERT_SQUASH_BACK = 9.5;
-  // ★10 しなり(S字)強調: 深さ n と n-0.3 のバネ状態差を曲率として加算し、
-  // 頭の動きが根元→毛先へ波として走る「しなり」を出す。
+  // ★10 Add the spring state difference between depths n and n-0.3 as curvature
+  // so head movement travels from root to tip as an S-shaped wave.
   const HAIR_BEND_SAMPLE_OFFSET = 0.3;
   const HAIR_BEND_GAIN_ANGLE = 16;
   const HAIR_BEND_GAIN_HEAD = 0.55;
@@ -10666,7 +10658,7 @@
     "stretchY",
   ];
   const hairWarpBaseSpringSample = {};
-  const hairBendSpringSample = {}; // ★10 のしなり参照サンプル用スクラッチ
+  const hairBendSpringSample = {}; // ★10 Scratch sample for curvature.
   const hairBundleSpringSampleScratch = {};
   const hairBundleInfluenceScratch = {};
   const hairBundleRigMixScratch = {};
@@ -10700,8 +10692,8 @@
     };
   }
 
-  // 頭（キャラ中心）の移動成分を計算（computeCharacterTransform の centerX/Y 変動分と同一式）。
-  // 髪がこの移動に遅れて追いつく位置バネ(★4)のターゲット。声/呼吸のバウンド + 顔向き/位置移動 + 呼吸スウェイ。
+  // Match the centerX/Y offsets in computeCharacterTransform for the head translation.
+  // The position spring (★4) follows voice and breath bounce, pose and translation, and breathing sway.
   function computeHeadOffset() {
     if (headOffsetCacheFrame === motionFrameId) return headOffsetCache;
     const frozenSetup = shouldFreezeCharacterMotion();
@@ -10720,9 +10712,9 @@
   function integrateHairSpringBucket(bucket, t, wave, targets, options) {
     const stiffness = options.stiffness ?? 1;
     const damping = options.damping ?? 1;
-    // ★5 ハリ: 根元はほぼ臨界減衰(ζ≈0.9)のまま、毛先ほど減衰比を下げる(ζ≈0.45)。
-    // 毛先の剛性を高めに保つ(k1 tip 55→100 / kP tip 34→56)ことで固有振動数を上げ、
-    // 「素早く一度だけ行き過ぎてピタッと戻る」スプリングらしいハリを出す（参考動画準拠）。
+    // ★5 Keep roots near critical damping (ζ≈0.9) and lower damping toward the tips (ζ≈0.45).
+    // Stiffer tips (k1 tip 55→100 / kP tip 34→56) raise the natural frequency so the tips
+    // overshoot once and settle quickly, matching the reference video.
     const k1 = lerp(190, 100, t) * stiffness;
     const c1 = lerp(24, 9, t) * damping;
     const k2 = lerp(260, 170, t) * stiffness;
@@ -10730,7 +10722,7 @@
     const kP = lerp(132, 56, t) * stiffness;
     const cP = lerp(21, 6.7, t) * damping;
 
-    // ★6 連鎖化(follow-the-leader): wave は各段に専用ターゲットがあるため従来通り直接追従。
+    // ★6 Follow the leader for chained springs; each wave bucket still follows its own target directly.
     const prev = options.prev || null;
     const chain = prev ? HAIR_CHAIN_FOLLOW : 0;
     const axT = prev ? lerp(targets.axTarget, prev.anglePos, chain) : targets.axTarget;
@@ -10770,9 +10762,9 @@
     if (delta <= 0) return;
     const frozenSetup = shouldFreezeCharacterMotion();
     const axTarget = frozenSetup ? 0 : state.angleX * (state.angleStrength / 100);
-    const ayTarget = frozenSetup ? 0 : state.angleY * (state.angleStrength / 100); // ★1-Y: 顔上下向きのバネ遅延ターゲット
-    const springAmt = state.hairSpring / 100; // ★1/★3/★4 の強度スケール（hairWarp の揺れ強度とは別調整）。※ループ変数 spring と衝突しないよう springAmt と命名
-    const head = computeHeadOffset(); // 頭の移動成分。位置バネ(★4)のターゲット。
+    const ayTarget = frozenSetup ? 0 : state.angleY * (state.angleStrength / 100); // ★1-Y: Head pitch target.
+    const springAmt = state.hairSpring / 100; // ★1/★3/★4 strength, independent of sway in hairWarp.
+    const head = computeHeadOffset(); // Head translation target for the position spring (★4).
 
     const subSteps = Math.max(1, Math.ceil(delta / HAIR_MAX_SUBSTEP_DT));
     const h = delta / subSteps;
@@ -10781,12 +10773,12 @@
     for (const spring of [hairSpringBack, hairSpringFront]) {
       const layer = spring === hairSpringFront ? "front" : "back";
       for (let i = 0; i < HAIR_SPRING_BUCKETS; i += 1) {
-        const t = i / (HAIR_SPRING_BUCKETS - 1); // 0=根元 .. 1=毛先
+        const t = i / (HAIR_SPRING_BUCKETS - 1); // 0 = root, 1 = tip.
         const b = spring.buckets[i];
-        const wave = pyokopyokoHairShift(t, layer); // ★2 のターゲット（波形合成出力 {x,y}）
+        const wave = pyokopyokoHairShift(t, layer); // ★2: Combined wave target {x,y}.
 
-        // ★3 伸び: バネ速度方向に毛先を引き伸ばす。速度[unit/s] × (springAmt*0.06 ≒ 1フレーム相当) × 毛先重み(t^2)。
-        // 0.06 は現行サンプルで伸びすぎず遅れ感が残る上限として固定。大きな変更時は髪束テンプレートと合わせて再調整する。
+        // ★3 Stretch tips along the spring velocity: speed [units/s] × (springAmt*0.06, roughly one frame) × tip weight (t^2).
+        // 0.06 preserves lag without overstretching the sample; tune it with the hair strand template if making major changes.
         integrateHairSpringBucket(b, t, wave, targets, {
           stretchScale: springAmt * 0.06,
           prev: i > 0 ? spring.buckets[i - 1] : null,
@@ -10813,7 +10805,7 @@
     }
   }
 
-  // 描画側: 連続 n に対しバケット間を線形補間してバネ状態を返す。
+  // For drawing, interpolate the spring state between adjacent buckets at continuous depth n.
   function sampleHairSpringState(spring, n, out) {
     const nn = clamp(n, 0, 1) * (HAIR_SPRING_BUCKETS - 1);
     const i0 = Math.min(HAIR_SPRING_BUCKETS - 2, Math.floor(nn));
@@ -10929,12 +10921,12 @@
   function hairRootTipMotionMask(x, y, layer) {
     const metrics = currentFaceRigMetrics();
     const isFront = layer === "front";
-    // 髪の遅れ・揺れは画面Yだけで決めず、頭蓋に近い根元を固定し、毛先ほど解放する。
+    // Anchor the roots near the scalp and free the tips to lag and sway, rather than using screen Y alone.
     const rootY = metrics.topY + metrics.radiusY * (isFront ? 0.26 : 0.18);
     const freeY = metrics.center.y + metrics.radiusY * (isFront ? 0.68 : 1.04);
     const vertical = smoothstep(rootY, freeY, y);
 
-    // 横髪は顔横に根元があるため、外側だけ少し早めに動けるようにする。
+    // Side hair starts alongside the face, so allow its outer edge to move a little sooner.
     const sideAmount = smoothstep(
       metrics.radiusX * 0.62,
       metrics.radiusX * 1.25,
@@ -10980,19 +10972,19 @@
     const activeMask = bundleMotion.mask;
     const angleLagX = s.anglePos - ax;
     const angleLagY = s.anglePosY - ay;
-    const tipDelay = activeMask * activeMask * springAmt * clamp(angleLagX * HAIR_ANGLE_LAG_X, -HAIR_ANGLE_LAG_LIMIT_X, HAIR_ANGLE_LAG_LIMIT_X); // ★1-X: 現在角度との差分で、動いた瞬間だけ毛先を遅らせる
-    const tipDelayY = activeMask * activeMask * springAmt * clamp(angleLagY * HAIR_ANGLE_LAG_Y, -HAIR_ANGLE_LAG_LIMIT_Y, HAIR_ANGLE_LAG_LIMIT_Y); // ★1-Y: 上下は浮きすぎ防止のため弱め
+    const tipDelay = activeMask * activeMask * springAmt * clamp(angleLagX * HAIR_ANGLE_LAG_X, -HAIR_ANGLE_LAG_LIMIT_X, HAIR_ANGLE_LAG_LIMIT_X); // ★1-X: Angle difference gives tip lag during motion.
+    const tipDelayY = activeMask * activeMask * springAmt * clamp(angleLagY * HAIR_ANGLE_LAG_Y, -HAIR_ANGLE_LAG_LIMIT_Y, HAIR_ANGLE_LAG_LIMIT_Y); // ★1-Y: Weaker pitch lag limits lift.
     const head = computeHeadOffset();
-    const shiftX = s.waveX * bundleMotion.motionScale; // ★2: 波形をバネに通した慣性化済みの変位
+    const shiftX = s.waveX * bundleMotion.motionScale; // ★2: Wave displacement after spring filtering.
     const shiftY = s.waveY * bundleMotion.motionScale;
     const lagWeight = activeMask * activeMask * springAmt;
-    const lagX = clamp((s.headPosX - head.x) * lagWeight * HAIR_HEAD_LAG_X, -HAIR_HEAD_LAG_LIMIT_X, HAIR_HEAD_LAG_LIMIT_X); // ★4-X: 頭の横移動に対する重みのある遅れ追従
-    const lagY = clamp((s.headPosY - head.y) * lagWeight * HAIR_HEAD_LAG_Y, -HAIR_HEAD_LAG_LIMIT_Y, HAIR_HEAD_LAG_LIMIT_Y); // ★4-Y: 頭の縦バウンドに対する遅れ追従（浮きすぎ防止）
-    const velocityLagX = clamp((-s.headVelX * 0.028 - s.angleVel * 2.4) * lagWeight, -18, 18); // 頭の速度・角速度に逆向きへ流す追加慣性。角度差分遅れとの二重効きを避けるため角速度は控えめ
-    const velocityLagY = clamp(-s.headVelY * 0.018 * lagWeight, -12, 12); // 上下移動に遅れて毛先が残る重めの慣性
+    const lagX = clamp((s.headPosX - head.x) * lagWeight * HAIR_HEAD_LAG_X, -HAIR_HEAD_LAG_LIMIT_X, HAIR_HEAD_LAG_LIMIT_X); // ★4-X: Weighted lag behind horizontal head motion.
+    const lagY = clamp((s.headPosY - head.y) * lagWeight * HAIR_HEAD_LAG_Y, -HAIR_HEAD_LAG_LIMIT_Y, HAIR_HEAD_LAG_LIMIT_Y); // ★4-Y: Lag behind vertical bounce, without excess lift.
+    const velocityLagX = clamp((-s.headVelX * 0.028 - s.angleVel * 2.4) * lagWeight, -18, 18); // Additional inertia against motion; keep angular influence small to avoid doubling angle lag.
+    const velocityLagY = clamp(-s.headVelY * 0.018 * lagWeight, -12, 12); // Vertical inertia leaves the tips trailing head motion.
 
-    // ★10 しなり: 少し根元側(n-0.3)とのバネ状態差を曲率として加算。
-    // 各深さの遅れの「差分」なので、頭の動きが根元→毛先へS字の波として走って見える。
+    // ★10 Use the spring difference slightly closer to the root (n-0.3) for curvature.
+    // The difference in lag across depths makes head motion travel as an S-shaped wave.
     const bendRef = sampleHairSpring(layer, Math.max(0, n - HAIR_BEND_SAMPLE_OFFSET), hairBendSpringSample);
     const bendX = clamp(
       ((baseSpring.anglePos - bendRef.anglePos) * HAIR_BEND_GAIN_ANGLE +
@@ -11005,9 +10997,9 @@
     let p = deformerWarpPoint(layerKey, x, y);
     const crownLock = hairCrownRootLockMask(x, y);
     if (crownLock > 0.001) {
-      // 前髪の根元は顔の剛体追従へ寄せ、顔パーツと頭皮が離れて「カツラ」に見えるのを防ぐ。
-      // 後ろ髪は従来通り、頭頂部だけデフォーマ差分を弱める。
-      // 毛先側は hairRootTipMotionMask() と髪束バネの遅れをそのまま活かす。
+      // Anchor front hair roots to the rigid face so the scalp does not separate and look like a wig.
+      // For back hair, reduce the deformer difference only at the crown as before.
+      // Keep hairRootTipMotionMask() and the strand spring lag at the tips.
       const followAmount = layer === "front" ? frontHairRootFollowAmount() : 0;
       const root = layer === "front" ? frontHairRootFollowPoint(x, y, { x, y }) : { x, y };
       p.x = lerp(p.x, root.x, crownLock * (layer === "front" ? lerp(0.28, 0.72, followAmount) : 0.28));
@@ -11015,15 +11007,15 @@
     }
     const rootMotionDampen = layer === "front" ? 1 - crownLock * 0.85 * frontHairRootFollowAmount() : 1;
     const edgeShiftX = nx * edge * ax * (layer === "front" ? 2.2 : -3.0) * hair * bundleMotion.edgeScale * rootMotionDampen;
-    const motionDX = shiftX + tipDelay + s.stretchX * bundleMotion.motionScale + lagX + velocityLagX + edgeShiftX + bendX; // ★10 含む
+    const motionDX = shiftX + tipDelay + s.stretchX * bundleMotion.motionScale + lagX + velocityLagX + edgeShiftX + bendX; // Includes ★10 curvature.
     const motionDY = shiftY + s.stretchY * bundleMotion.motionScale + tipDelayY + lagY + velocityLagY;
 
-    // ★7 円弧補正: 横変位 dx に対し根元支点の振り子として y を dx^2/(2L) 持ち上げる（長さ保存の弧）。
+    // ★7 Preserve strand length along a root-pivot arc by lifting y by dx^2/(2L) for lateral displacement dx.
     const metrics = currentFaceRigMetrics();
     const swingLen = Math.max(90, metrics.radiusY * (layer === "front" ? 0.85 : 1.35) * Math.max(activeMask, 0.2));
     const arcLift = clamp((motionDX * motionDX) / (2 * swingLen), 0, 30) * activeMask;
 
-    // ★8 速度スプレイ: 頭の移動・回転速度に応じて毛先を頭頂から放射方向へ開く。
+    // ★8 Splay tips outward from the crown based on head translation and rotation speed.
     const headSpeed = Math.hypot(s.headVelX, s.headVelY * 0.7) * 0.012 + Math.abs(s.angleVel) * 1.1;
     const splayAmount = clamp(headSpeed, 0, 1.6) * activeMask * activeMask * springAmt * (layer === "front" ? 7 : 10);
     let splayX = 0;
@@ -11038,8 +11030,8 @@
       }
     }
 
-    // ★9 縦スカッシュ&ストレッチ: 頭の縦速度の符号で開閉を切り替える（★8 は速さのみで無方向）。
-    // 下降時(headVelY>0)は圧縮 → 横に開き外側の毛先ほど浮く。上昇時は伸長 → 内側に窄まり下へ流れる。
+    // ★9 Vertical squash and stretch use signed head velocity, unlike the speed-only splay in ★8.
+    // Descent (headVelY>0) compresses and lifts outer tips; ascent stretches and draws them inward and down.
     const vertVel = clamp(s.headVelY * HAIR_VERT_SQUASH_VEL, -1.1, 1.1);
     const squashAmt = vertVel * activeMask * activeMask * springAmt * (layer === "front" ? HAIR_VERT_SQUASH_FRONT : HAIR_VERT_SQUASH_BACK);
     let squashX = 0;
@@ -11051,7 +11043,7 @@
     }
 
     p.x += motionDX + splayX + squashX;
-    p.y += motionDY - arcLift + splayY + squashY; // ★1-Y + ★3 + ★4 + 速度慣性 + ★7 + ★8 + ★9 + ★10
+    p.y += motionDY - arcLift + splayY + squashY; // ★1-Y + ★3 + ★4 + velocity inertia + ★7 + ★8 + ★9 + ★10
     return p;
   }
 
@@ -11084,9 +11076,9 @@
   function computeCharacterTransform() {
     const fit = Math.min(stage.w / (CROP.w + 50), stage.h / (CROP.h * 0.76));
     const frozenSetup = shouldFreezeCharacterMotion();
-    // 呼吸・重心ドリフト(C)。breathStrength=0 で現状同等。
+    // Breathing and center-of-gravity drift (C); breathStrength=0 preserves the original motion.
     const breathAmt = frozenSetup ? 0 : state.breathStrength / 100;
-    const breath = Math.sin(TAU * animationSeconds * 0.18); // 約5.6秒周期
+    const breath = Math.sin(TAU * animationSeconds * 0.18); // About 5.6 seconds per cycle.
     const breathScale = 1 + breath * 0.024 * breathAmt;
     const breathY = breath * 3.2 * breathAmt;
     const swayX = Math.sin(TAU * (animationSeconds * 0.1 + 0.5)) * 4.4 * breathAmt;
@@ -11101,7 +11093,7 @@
     const centerX = stage.w * 0.5 + state.avatarX + state.angleX * 20 * (state.angleStrength / 100) + swayX;
     const centerY = stage.h * 0.5 + state.avatarY - bounce + state.angleY * 22 * (state.angleStrength / 100);
     const rollAmt = frozenSetup ? 0 : state.rollStrength / 100;
-    const rollIdle = Math.sin(TAU * (animationSeconds * 0.13 + 0.3)) * 5.0 * rollAmt; // 約7.7秒周期の首傾け
+    const rollIdle = Math.sin(TAU * (animationSeconds * 0.13 + 0.3)) * 5.0 * rollAmt; // Neck tilt cycles about every 7.7 seconds.
     const rotation =
       (Math.PI / 180) *
       (state.angleX * 2.2 * (state.angleStrength / 100) +
@@ -11191,7 +11183,7 @@
       images.frontHair,
       (x, y) => {
         const p = hairWarpPoint(x, y, "front");
-        // 上側の前髪ほど顔に近い影として少しだけ落とす。毛先側は自然に弱くなるよう後段のsource-atopで顔側へ限定する。
+        // Cast a short shadow under upper front hair. The later source-atop pass clips it to the face so it fades naturally at the tips.
         const upper = 1 - smoothstep(640, 980, y);
         return {
           x: p.x + offsetX * (0.55 + upper * 0.45),
@@ -11259,7 +11251,7 @@
     frontHairShadowCompositeCtx.filter = `blur(${blur}px)`;
     frontHairShadowCompositeCtx.drawImage(frontHairShadowCanvas, 0, 0);
     frontHairShadowCompositeCtx.filter = "none";
-    // 前髪より下のキャラ本体/アイテムだけを受け面にする。背景や前髪より上のアイテムには出さない。
+    // Cast shadows only onto the avatar and items under the front hair, not the background or items above it.
     frontHairShadowCompositeCtx.globalCompositeOperation = "destination-in";
     frontHairShadowCompositeCtx.drawImage(frontHairShadowReceiverCanvas, 0, 0);
     frontHairShadowCompositeCtx.globalCompositeOperation = "source-over";
@@ -11299,7 +11291,7 @@
     frontHairShadowCtx.filter = "none";
     frontHairShadowCtx.clearRect(0, 0, CROP.w, CROP.h);
 
-    // 顔シルエットを下方向へずらして描き、頭が体へ落とす接地影の形を作る。
+    // Shift the face silhouette downward to shape the contact shadow cast onto the body.
     const faceSpec = currentFaceMeshSpec();
     drawMeshCroppedImage(
       frontHairShadowCtx,
@@ -11316,7 +11308,7 @@
     frontHairShadowCtx.fillStyle = "#2c1e1a";
     frontHairShadowCtx.fillRect(0, 0, CROP.w, CROP.h);
 
-    // 顎下〜首元だけに影を残し、頬横の髪などへ広がらないよう上側をフェードアウト。
+    // Fade the shadow upward to keep it under the chin and around the neck, away from hair by the cheeks.
     const neckY = currentNeckPivot().y;
     const fade = frontHairShadowCtx.createLinearGradient(0, neckY - 320, 0, neckY - 80);
     fade.addColorStop(0, "rgba(0,0,0,0)");
@@ -11342,8 +11334,8 @@
     drawItemLayers(frontHairShadowReceiverCtx, "faceBack");
   }
 
-  // 首元の接地シャドウ: 顔より後ろのレイヤー（体アイテム・後ろ髪）にだけ、
-  // 顔シルエットのぼかし影を落として頭と体を光学的に接続する。
+  // To visually connect head and body, cast a blurred face shadow only on layers behind
+  // the face (body items and back hair).
   function drawNeckContactShadow() {
     const strength = neckShadowStrengthAmount();
     const distance = neckShadowDistancePx();
@@ -11380,7 +11372,7 @@
     const faceSpec = currentFaceMeshSpec();
     drawMouthBlendedExpression(charCtx, faceSpec);
 
-    // 目ハイライト(D): 各目中心基準でぷるぷるスケール、前髪の下、まばたき連動
+    // Eye highlights (D): bounce around each eye center under the front hair, synchronized with blinking.
     if (state.highlightEnabled) {
       const generatedHighlightImage = getGeneratedEyeHighlightImage();
       if (generatedHighlightImage) {
@@ -11427,8 +11419,8 @@
 
     const prevAlpha = targetCtx.globalAlpha;
     try {
-      // from画像を不透明のまま敷き、to画像だけをフェードインする。
-      // 表情PNGは口以外が同一前提なので、顔全体の不透明度を落とさず口領域だけを滑らかにつなぐ。
+      // Keep the source image opaque and fade in the destination. Expression PNGs match outside
+      // the mouth, so only the mouth transitions and the rest of the face stays opaque.
       targetCtx.globalAlpha = prevAlpha;
       drawMeshCroppedImage(targetCtx, fromImage, faceSpec.warpFn, faceSpec.cols, faceSpec.rows);
       targetCtx.globalAlpha = prevAlpha * blendT;
@@ -11477,7 +11469,7 @@
     ctx.font = "700 18px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(loadError || "素材を読み込み中...", stage.w / 2, stage.h / 2);
+    ctx.fillText(loadError || "Loading assets…", stage.w / 2, stage.h / 2);
     ctx.restore();
   }
 
@@ -11573,8 +11565,8 @@
     return itemDepthHeadVectorCache;
   }
 
-  // 体パーツ向けの深度演出: 首元は顔の動きに同位相で追従し、下へ行くほど
-  // 減衰する「しなり」変形。遅延（バネ）は裾側の小さな残留揺れにのみ使う。
+  // Body depth: the neck moves in phase with the face, and the bend decreases farther down.
+  // Spring lag adds only a small residual sway near the hem.
   function itemDepthWarpPoint(layer, x, y) {
     const head = itemDepthHeadMotionVector();
     const motion = layer.depthMotion || head;
@@ -11587,13 +11579,13 @@
     const swayX = (motion.x - head.x) * 0.5 * (1 - w);
     const swayY = (motion.y - head.y) * 0.35 * (1 - w);
 
-    // 呼吸の体への伝播: 頭の呼吸バウンスから少し遅れて肩が上下し、
-    // 吸気で胸元がわずかに横へ膨らむ。強さは既存の「呼吸」スライダーに連動。
+    // Shoulders follow the head's breathing bounce with a slight delay; the chest expands on the inhale.
+    // The Breathing slider controls the strength.
     const breathAmt = state.breathStrength / 100;
     let breathLiftY = 0;
     let breathExpandX = 0;
     if (breathAmt > 0.001) {
-      const breath = Math.sin(TAU * (animationSeconds * 0.18 - 0.05)); // 全体の呼吸より約0.3秒遅れ
+      const breath = Math.sin(TAU * (animationSeconds * 0.18 - 0.05)); // About 0.3 seconds behind the overall breathing motion.
       const liftMask = 1 - smoothstep(neckY, CROP.h, y);
       breathLiftY = -breath * 2.4 * breathAmt * liftMask;
       const chestBand = smoothstep(neckY, neckY + 120, y) * (1 - smoothstep(neckY + 120, neckY + span, y));
@@ -11620,7 +11612,7 @@
       const depth =
         clamp(Number(layer.depth) || 0, ITEM_LAYER_LIMITS.depth.min, ITEM_LAYER_LIMITS.depth.max) / 100;
       const stiffness = lerp(70, 26, depth);
-      const damping = 2 * 0.75 * Math.sqrt(stiffness); // ダンピング比0.75で軽い揺り戻し
+      const damping = 2 * 0.75 * Math.sqrt(stiffness); // A 0.75 damping ratio gives a slight rebound.
       const motion = layer.depthMotion || (layer.depthMotion = { x: head.x, y: head.y, vx: 0, vy: 0 });
       const dt = clamp(delta, 0, 1 / 30);
       motion.vx += (stiffness * (head.x - motion.x) - damping * motion.vx) * dt;
@@ -11983,7 +11975,7 @@
       "main",
       highlightDiameter(),
       highlightAspectScale(),
-      "光",
+      "Light",
       {
         stroke: "rgba(255, 220, 92, 0.96)",
         fill: "rgba(255, 220, 92, 0.18)",
@@ -12005,7 +11997,7 @@
           "sub",
           subHighlightDiameter(),
           subHighlightAspectScale(),
-          "サブ",
+          "Secondary",
           {
             stroke: "rgba(126, 231, 255, 0.96)",
             fill: "rgba(126, 231, 255, 0.16)",
@@ -12092,7 +12084,7 @@
     ctx.fillStyle = "rgba(52,39,31,0.86)";
     ctx.font = "800 12px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("首", p.x, p.y - 16);
+    ctx.fillText("Neck", p.x, p.y - 16);
     ctx.restore();
   }
 
@@ -12134,7 +12126,7 @@
 
   function drawHairBundleLegend() {
     const x = 18;
-    const y = 18;
+    const y = 80;
     const w = 360;
     const h = 164;
     ctx.save();
@@ -12146,11 +12138,11 @@
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = "rgba(52,39,31,0.92)";
     ctx.font = "900 14px system-ui, sans-serif";
-    ctx.fillText("髪束を編集：どこに合わせる？", x + 14, y + 24);
+    ctx.fillText("Where to place hair guides", x + 14, y + 24);
     const rows = [
-      { color: "#ff9b3d", text: "前髪：顔の前にかかる髪" },
-      { color: "#45c7e8", text: "横髪：耳横・頬横の長い髪" },
-      { color: "#8b5cf6", text: "後ろ髪：顔の後ろ・背面の髪" },
+      { color: "#ff9b3d", text: "Front hair: in front of the face" },
+      { color: "#45c7e8", text: "Side hair: by the ears and cheeks" },
+      { color: "#8b5cf6", text: "Back hair: behind the head" },
     ];
     ctx.font = "800 12px system-ui, sans-serif";
     rows.forEach((row, index) => {
@@ -12166,9 +12158,9 @@
     });
     ctx.font = "800 12px system-ui, sans-serif";
     ctx.fillStyle = "rgba(52,39,31,0.78)";
-    ctx.fillText("白丸=頭側の固定点：束の上端/頭に入っていくあたり。", x + 14, y + 108);
-    ctx.fillText("生え際が見えない時は、髪束の上の隠れた開始位置に置きます。", x + 14, y + 126);
-    ctx.fillText(`表示中: ${hairBundleFocusLabel()} / 触れるのは表示中の線だけ。`, x + 14, y + 146);
+    ctx.fillText("White dot: root, even if hidden. Color dot: tip.", x + 14, y + 108);
+    ctx.fillText("Place the root where the strand meets the head.", x + 14, y + 126);
+    ctx.fillText(`Showing: ${hairBundleFocusLabel()}. Edit visible guides only.`, x + 14, y + 146);
     ctx.restore();
   }
 
@@ -12177,7 +12169,6 @@
     const rig = ensureHairBundleRig();
     if (!rig) return;
     ctx.save();
-    drawHairBundleLegend();
     ctx.font = "800 12px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.lineCap = "round";
@@ -12194,7 +12185,7 @@
       const len = Math.max(1, Math.hypot(dx, dy));
       const normalX = -dy / len;
       const normalY = dx / len;
-      const sideSign = def.positionLabel === "左" ? -1 : def.positionLabel === "右" ? 1 : 0;
+      const sideSign = def.positionLabel === "Left" ? -1 : def.positionLabel === "Right" ? 1 : 0;
       const labelOffset = def.group === "back" ? -26 : 24;
       const labelX = root.x + dx * 0.42 + normalX * labelOffset + sideSign * 12;
       const labelY = root.y + dy * 0.42 + normalY * labelOffset;
@@ -12233,9 +12224,11 @@
       ctx.strokeStyle = "rgba(52,39,31,0.86)";
       ctx.stroke();
 
-      drawHairBundleBadge("頭側", root.x, root.y - 20, def.color, { active: rootActive, small: true });
-      drawHairBundleBadge("毛先", tip.x, tip.y + 24, def.color, { active: tipActive, small: true });
+      drawHairBundleBadge("Root", root.x, root.y - 20, def.color, { active: rootActive, small: true });
+      drawHairBundleBadge("Tip", tip.x, tip.y + 24, def.color, { active: tipActive, small: true });
     }
+    // Keep the instructions readable when strand guides overlap the legend on narrow screens.
+    drawHairBundleLegend();
     ctx.restore();
   }
 
@@ -12316,7 +12309,7 @@
           ctx.lineWidth = 3;
           ctx.strokeStyle = "rgba(255, 255, 255, 0.74)";
           ctx.stroke();
-          drawHairBundleBadge("今ここ", stagePoint.x, stagePoint.y + 30, def.color, { active: true, small: true });
+          drawHairBundleBadge("Current", stagePoint.x, stagePoint.y + 30, def.color, { active: true, small: true });
         }
       }
     }
@@ -12443,7 +12436,7 @@
           : seedHairOffset(key, col, row, layer);
       }
     }
-    setEditStatus("現在のキーを初期化しました。");
+    setEditStatus("Reset the current key.");
   }
 
   function handleCharacterWizardPointerDown(event) {
@@ -12452,13 +12445,13 @@
     if (characterWizardHairGroup(stepKey) || stepKey === "finish") return false;
     const charPoint = stagePointToChar({ x: event.clientX, y: event.clientY });
     if (!charPoint) {
-      setCharacterWizardStatus("キャラの上をクリックして点を置いてください。");
+      setCharacterWizardStatus("Click the avatar to place a point.");
       event.preventDefault();
       return true;
     }
     setCharacterWizardPointForStep(charPoint, stepKey);
     const def = characterWizardStepDef();
-    setCharacterWizardStatus(`${def.label}: x=${Math.round(charPoint.x)}, y=${Math.round(charPoint.y)}。良ければ「この点でOK」。`);
+    setCharacterWizardStatus(`${def.label}: x=${Math.round(charPoint.x)}, y=${Math.round(charPoint.y)}. Select “Use this point” to confirm.`);
     event.preventDefault();
     return true;
   }
@@ -12485,7 +12478,7 @@
       x: clamp((charPoint.x - base.x) * rootLock, -500, 500),
       y: clamp((charPoint.y - base.y) * rootLock, -500, 500),
     };
-    setEditStatus(`${state.editLayer} / ${state.editKey} / 点${editDrag.index} を編集中`);
+    setEditStatus(`Editing ${state.editLayer} / ${state.editKey} / point ${editDrag.index}`);
     event.preventDefault();
     return true;
   }
@@ -12494,7 +12487,7 @@
     if (!editDrag) return false;
     editDrag = null;
     canvas.releasePointerCapture?.(event.pointerId);
-    setEditStatus("格子点を更新しました。必要なら保存してください。");
+    setEditStatus("Grid point updated. Save if needed.");
     markActiveCharacterDirty("settings", "warp-edit");
     event.preventDefault();
     return true;
@@ -12506,9 +12499,9 @@
     if (hit) {
       eyeSetupDrag = hit;
       canvas.setPointerCapture?.(event.pointerId);
-      setEyeSetupStatus(`${hit.index === 0 ? "左" : "右"}目の瞳位置をドラッグ中です。`);
+      setEyeSetupStatus(`Dragging the ${hit.index === 0 ? "left" : "right"} pupil marker.`);
     } else {
-      setEyeSetupStatus("左右の丸をドラッグして、黒目や虹彩の中心に合わせてください。");
+      setEyeSetupStatus("Drag both circles to the centers of the pupils or irises.");
     }
     event.preventDefault();
     return true;
@@ -12530,7 +12523,7 @@
       y: clamp(charPoint.y, 0, CROP.h),
     };
     setEyeSetupStatus(
-      `${index === 0 ? "左" : "右"}目: x=${Math.round(centers[index].x)}, y=${Math.round(centers[index].y)} / 良ければ保存`,
+      `${index === 0 ? "Left" : "Right"} eye: x=${Math.round(centers[index].x)}, y=${Math.round(centers[index].y)}. Save to keep.`,
     );
     event.preventDefault();
     return true;
@@ -12540,7 +12533,7 @@
     if (!eyeSetupDrag) return false;
     eyeSetupDrag = null;
     canvas.releasePointerCapture?.(event.pointerId);
-    setEyeSetupStatus("瞳位置を更新しました。良ければ「瞳位置を保存」を押してください。");
+    setEyeSetupStatus("Pupil positions updated. Select “Save pupil positions” to keep them.");
     markActiveCharacterDirty("settings", "eye-setup");
     event.preventDefault();
     return true;
@@ -12553,10 +12546,10 @@
       highlightSetupDrag = hit;
       canvas.setPointerCapture?.(event.pointerId);
       setHighlightSetupStatus(
-        `${hit.index === 0 ? "左" : "右"}目の${hit.kind === "sub" ? "サブ" : "メイン"}ハイライト位置をドラッグ中です。`
+        `Dragging the ${hit.kind === "sub" ? "secondary" : "main"} highlight for the ${hit.index === 0 ? "left" : "right"} eye.`
       );
     } else {
-      setHighlightSetupStatus("左右の光マーカーをドラッグして、白い光を置きたい位置に合わせてください。");
+      setHighlightSetupStatus("Drag each marker where you want the white highlight.");
     }
     event.preventDefault();
     return true;
@@ -12579,7 +12572,7 @@
       y: clamp(charPoint.y, 0, CROP.h),
     };
     setHighlightSetupStatus(
-      `${index === 0 ? "左" : "右"}目の${highlightSetupDrag.kind === "sub" ? "サブ光" : "メイン光"}: x=${Math.round(points[index].x)}, y=${Math.round(points[index].y)} / 良ければ保存`,
+      `${index === 0 ? "Left" : "Right"} eye, ${highlightSetupDrag.kind === "sub" ? "secondary" : "main"} highlight: x=${Math.round(points[index].x)}, y=${Math.round(points[index].y)}. Save to keep.`,
     );
     event.preventDefault();
     return true;
@@ -12589,7 +12582,7 @@
     if (!highlightSetupDrag) return false;
     highlightSetupDrag = null;
     canvas.releasePointerCapture?.(event.pointerId);
-    setHighlightSetupStatus("ハイライト位置を更新しました。良ければ「ハイライト位置を保存」を押してください。");
+    setHighlightSetupStatus("Highlight positions updated. Select “Save highlight positions” to keep them.");
     markActiveCharacterDirty("settings", "highlight-setup");
     event.preventDefault();
     return true;
@@ -12601,9 +12594,9 @@
     if (hit) {
       faceDepthSetupDrag = hit;
       canvas.setPointerCapture?.(event.pointerId);
-      setFaceDepthSetupStatus(`${hit.label}の奥行き点をドラッグ中です。`);
+      setFaceDepthSetupStatus(`Dragging depth point: ${hit.label}.`);
     } else {
-      setFaceDepthSetupStatus("5つの丸を、左目・右目・鼻・口・顎の中心へドラッグしてください。");
+      setFaceDepthSetupStatus("Drag the five circles to the centers of the left eye, right eye, nose, mouth, and chin.");
     }
     event.preventDefault();
     return true;
@@ -12623,7 +12616,7 @@
     anchors[key] = { x, y };
     faceDepthAnchorsRaw = anchors;
     setFaceDepthSetupStatus(
-      `${faceDepthSetupDrag.label}: x=${Math.round(x)}, y=${Math.round(y)} / 良ければ保存`,
+      `${faceDepthSetupDrag.label}: x=${Math.round(x)}, y=${Math.round(y)}. Save to keep.`,
     );
     event.preventDefault();
     return true;
@@ -12633,7 +12626,7 @@
     if (!faceDepthSetupDrag) return false;
     faceDepthSetupDrag = null;
     canvas.releasePointerCapture?.(event.pointerId);
-    setFaceDepthSetupStatus("顔奥行き点を更新しました。良ければ「奥行き点を保存」を押してください。");
+    setFaceDepthSetupStatus("Face depth points updated. Select “Save depth points” to keep them.");
     markActiveCharacterDirty("settings", "face-depth-setup");
     event.preventDefault();
     return true;
@@ -12645,9 +12638,9 @@
     if (hit) {
       neckPivotSetupDrag = { pointerId: event.pointerId };
       canvas.setPointerCapture?.(event.pointerId);
-      setNeckPivotSetupStatus("首支点をドラッグ中です。");
+      setNeckPivotSetupStatus("Dragging the neck pivot.");
     } else {
-      setNeckPivotSetupStatus("紫の丸を首の付け根へドラッグしてください。");
+      setNeckPivotSetupStatus("Drag the purple circle to the base of the neck.");
     }
     event.preventDefault();
     return true;
@@ -12662,7 +12655,7 @@
       y: clamp(charPoint.y, 0, CROP.h),
     };
     setNeckPivotSetupStatus(
-      `首支点: x=${Math.round(neckPivotRaw.x)}, y=${Math.round(neckPivotRaw.y)} / 良ければ保存`,
+      `Neck pivot: x=${Math.round(neckPivotRaw.x)}, y=${Math.round(neckPivotRaw.y)}. Save to keep.`,
     );
     event.preventDefault();
     return true;
@@ -12672,7 +12665,7 @@
     if (!neckPivotSetupDrag) return false;
     neckPivotSetupDrag = null;
     canvas.releasePointerCapture?.(event.pointerId);
-    setNeckPivotSetupStatus("首支点を更新しました。良ければ「首支点を保存」を押してください。");
+    setNeckPivotSetupStatus("Neck pivot updated. Select “Save neck pivot” to keep it.");
     markActiveCharacterDirty("settings", "neck-pivot-setup");
     event.preventDefault();
     return true;
@@ -12684,9 +12677,9 @@
     if (hit) {
       hairBundleSetupDrag = { ...hit, pointerId: event.pointerId };
       canvas.setPointerCapture?.(event.pointerId);
-      setHairBundleSetupStatus(`${hit.label}の${hit.point === "root" ? "頭側の固定点" : "毛先"}をドラッグ中です。`);
+      setHairBundleSetupStatus(`Dragging ${hit.label} (${hit.point === "root" ? "root" : "tip"}).`);
     } else {
-      setHairBundleSetupStatus(`表示中: ${hairBundleFocusLabel()}。白丸は頭側、色丸は毛先です。必要なら髪束の表示を切り替えてください。`);
+      setHairBundleSetupStatus(`Showing: ${hairBundleFocusLabel()}. White circles mark roots; colored circles mark tips. Change the hair filter if needed.`);
     }
     event.preventDefault();
     return true;
@@ -12706,14 +12699,14 @@
     const otherPointName = hairBundleSetupDrag.point === "root" ? "tip" : "root";
     const other = line[otherPointName];
     if (Math.hypot(point.x - other.x, point.y - other.y) < 24) {
-      setHairBundleSetupStatus("頭側の固定点と毛先が近すぎます。少し離して配置してください。");
+      setHairBundleSetupStatus("The root and tip are too close together. Move them farther apart.");
       event.preventDefault();
       return true;
     }
     line[hairBundleSetupDrag.point] = point;
     setHairBundleRigRaw(rig, { normalized: true });
     setHairBundleSetupStatus(
-      `${hairBundleSetupDrag.label} ${hairBundleSetupDrag.point === "root" ? "頭側" : "毛先"}: x=${Math.round(point.x)}, y=${Math.round(point.y)} / 良ければ保存`,
+      `${hairBundleSetupDrag.label} (${hairBundleSetupDrag.point === "root" ? "root" : "tip"}): x=${Math.round(point.x)}, y=${Math.round(point.y)}. Save to keep.`,
     );
     event.preventDefault();
     return true;
@@ -12723,7 +12716,7 @@
     if (!hairBundleSetupDrag) return false;
     hairBundleSetupDrag = null;
     canvas.releasePointerCapture?.(event.pointerId);
-    setHairBundleSetupStatus("髪束ラインを更新しました。良ければ「髪束を保存」を押してください。");
+    setHairBundleSetupStatus("Hair strand guides updated. Select “Save hair strands” to keep them.");
     markActiveCharacterDirty("settings", "hair-bundle-setup");
     event.preventDefault();
     return true;
@@ -12958,19 +12951,19 @@
 
     async function loadLandmarker() {
       if (st.landmarker) return;
-      setFaceTrackStatus(`顔トラッキング: MediaPipe(${FACE_TRACKING_PREFERRED_DELEGATE})を読み込み中...`);
+      setFaceTrackStatus(`Face tracking: Loading MediaPipe (${FACE_TRACKING_PREFERRED_DELEGATE})…`);
       if (FACE_TRACKING_PREFERRED_DELEGATE === "GPU") {
         try {
           st.landmarker = await createLandmarker("GPU");
           st.delegate = "GPU";
         } catch (gpuError) {
-          console.warn("MediaPipe GPU初期化に失敗したためCPUへ切り替えます。", gpuError);
+          console.warn("MediaPipe GPU initialization failed. Switching to CPU.", gpuError);
           try {
             st.landmarker = await createLandmarker("CPU");
             st.delegate = "CPU";
           } catch (cpuError) {
-            console.warn("MediaPipe CPU初期化にも失敗しました。", cpuError);
-            throw new Error("MediaPipeを読み込めませんでした。vendor/mediapipe の同梱ファイルが存在するか確認してください。");
+            console.warn("MediaPipe CPU initialization also failed.", cpuError);
+            throw new Error("Could not load MediaPipe. Check that the bundled files are present in vendor/mediapipe.");
           }
         }
       } else {
@@ -12978,8 +12971,8 @@
           st.landmarker = await createLandmarker("CPU");
           st.delegate = "CPU";
         } catch (cpuError) {
-          console.warn("MediaPipe CPU初期化に失敗しました。", cpuError);
-          throw new Error("MediaPipeを読み込めませんでした。vendor/mediapipe の同梱ファイルが存在するか確認してください。");
+          console.warn("MediaPipe CPU initialization failed.", cpuError);
+          throw new Error("Could not load MediaPipe. Check that the bundled files are present in vendor/mediapipe.");
         }
       }
       st.ready = true;
@@ -13012,7 +13005,7 @@
       st.yaw = 0;
       st.pitch = 0;
       setPreviewTarget(0, 0);
-      setFaceTrackStatus("顔トラッキング: 正面を向いたまま少し待ってください...");
+      setFaceTrackStatus("Face tracking: Look straight ahead and wait a moment…");
     }
 
     function collectCalibration(rawYaw, rawPitch) {
@@ -13025,12 +13018,12 @@
       st.basePitch = st.calibPitchSum / st.calibFrames;
       st.calibrating = false;
       st.calibrated = true;
-      setFaceTrackStatus("顔トラッキング: ON");
+      setFaceTrackStatus("Face tracking: On");
       return true;
     }
 
-    // 1 回分の検出。表示中は detectLoop（rAF）から呼ぶ。非表示の間は rAF が止まるため、
-    // hidden input pump が detectOnce として呼ぶ（間隔の上限は、どちらから呼んでも同じ）。
+    // Run one detection pass. The visible detectLoop uses rAF; when hidden,
+    // the input pump calls detectOnce at the same rate limit.
     function detectStep() {
       if (!st.running) return;
       if (!st.ready || !st.landmarker || !st.video) return;
@@ -13050,8 +13043,8 @@
         st.detectErrorCount += 1;
         if (st.detectErrorCount >= 5) {
           stop();
-          syncButtonPressed(ui.faceTrackButton, "顔トラッキング停止", "顔トラッキング開始", false);
-          setFaceTrackStatus("顔トラッキング: 検出エラーが続いたため停止しました", true);
+          syncButtonPressed(ui.faceTrackButton, "Stop face tracking", "Start face tracking", false);
+          setFaceTrackStatus("Face tracking: Stopped after repeated detection errors", true);
         }
         return;
       }
@@ -13063,7 +13056,7 @@
           setPreviewTarget(0, 0);
           if (now - st.lastNoFaceStatusAt > 1000) {
             st.lastNoFaceStatusAt = now;
-            setFaceTrackStatus("顔トラッキング: 顔が見つかりません");
+            setFaceTrackStatus("Face tracking: No face detected");
           }
         }
         return;
@@ -13101,11 +13094,11 @@
     async function start() {
       if (st.running) return;
       if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error("このブラウザではカメラ取得に対応していません。");
+        throw new Error("This browser does not support camera access.");
       }
 
       try {
-        setFaceTrackStatus("顔トラッキング: カメラを起動中...");
+        setFaceTrackStatus("Face tracking: Starting the camera…");
         const video = ensureVideo();
         st.stream = await navigator.mediaDevices.getUserMedia({
           video: {
@@ -13185,7 +13178,7 @@
     function context() {
       if (!audio.ctx) {
         const AudioCtor = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtor) throw new Error("このブラウザはWeb Audio APIに対応していません。");
+        if (!AudioCtor) throw new Error("This browser does not support the Web Audio API.");
         audio.ctx = new AudioCtor();
       }
       return audio.ctx;
@@ -13219,7 +13212,7 @@
     return {
       async startMic() {
         if (!navigator.mediaDevices?.getUserMedia) {
-          throw new Error("マイクは localhost または HTTPS で開いた時に利用できます。");
+          throw new Error("The microphone is available when you open the app on localhost or over HTTPS.");
         }
         stopMic();
         let stream = null;
@@ -13329,7 +13322,7 @@
 
     const mouthTarget = mouthTargetForVoiceLevel(voiceLevel);
     const previousMouthMotionLevel = mouthMotionLevel;
-    // 口PNGの開閉まで遅くしすぎないよう、顎ぷに用の内部強度だけ少し遅らせる。
+    // Delay only the jaw bounce signal so expression PNGs still switch promptly.
     const mouthFollow60 = mouthTarget > mouthMotionLevel ? 0.55 : clamp(0.1 + release60 * 0.35, 0.1, 0.26);
     const mouthFollow = frameIndependentLerpFactor(mouthFollow60, delta);
     mouthMotionLevel = lerp(mouthMotionLevel, mouthTarget, mouthFollow);
@@ -13347,7 +13340,7 @@
     previousMouthState = nextMouth;
 
     updateAudioMeterVisuals(voiceLevel);
-    if (ui.mouthReadout) ui.mouthReadout.textContent = ["とじ", "はんびらき", "ぜんかい"][mouthState];
+    if (ui.mouthReadout) ui.mouthReadout.textContent = ["Closed", "Half open", "Wide open"][mouthState];
     if (ui.angleReadout) {
       ui.angleReadout.textContent = `${Math.round(state.angleX * 100)}, ${Math.round(state.angleY * 100)}`;
     }
@@ -13384,8 +13377,8 @@
     requestMainAnimationFrame();
   }
 
-  // 1 フレーム分の入力（向きの目標・追従・声）を進めて、OBS 連携が ON なら送る。描画はしない。
-  // 表示中は tick から、非表示の間は（rAF が止まるため）hidden input pump から呼ぶ。
+  // Advance one frame of direction, tracking, and voice input without drawing, and send it if OBS integration is enabled.
+  // Call from tick while visible, or from the hidden input pump while rAF is suspended.
   function advanceInputFrame(timestamp, delta) {
     animationSeconds += delta;
 
@@ -13407,12 +13400,12 @@
     publishObsInput(timestamp);
   }
 
-  // 通常画面が非表示（別のタブ・最小化・Windows では他のウィンドウに完全に覆われた時も）になると、
-  // ブラウザは rAF を止め、ページのタイマーも 1 秒に 1 回ほどに間引く。そのままだと OBS へ入力が届かず、
-  // OBS 側は約 1.2 秒で待機の動きに戻り、口パクも止まる。非表示の間だけ、Worker のタイマー
-  // （ページのタイマーのようには間引かれない）を合図に、入力だけを進めて送り続ける。
-  // 送信の上限（プリセットの sendFps。30fps なら 33.3ms ごと）を下回らないよう、その半分ほどの間隔で回す
-  // （送る間隔は publishObsInput が上限に合わせて間引く。描画はしないので軽い）。
+  // When the main page is hidden (another tab, minimized, or fully covered on Windows),
+  // browsers suspend rAF and slow page timers to about once per second. Without input,
+  // OBS loses lip sync and falls back to idle motion after about 1.2 seconds.
+  // While hidden, use a Worker timer to advance and send input without drawing.
+  // Tick at about half the preset's sendFps interval (33.3 ms at 30 fps) so the cap stays reachable.
+  // publishObsInput throttles the actual sends.
   const HIDDEN_INPUT_PUMP_INTERVAL_MS = 16;
   const HIDDEN_INPUT_PUMP_MAX_DELTA_SECONDS = 0.25;
   const HIDDEN_INPUT_PUMP_WORKER_SOURCE =
@@ -13432,20 +13425,20 @@
 
   function createHiddenInputPumpTimer(onTick) {
     try {
-      if (typeof Worker !== "function" || typeof Blob !== "function" || !URL?.createObjectURL) throw new Error("Worker を使えません。");
+      if (typeof Worker !== "function" || typeof Blob !== "function" || !URL?.createObjectURL) throw new Error("Worker is unavailable.");
       const url = URL.createObjectURL(new Blob([HIDDEN_INPUT_PUMP_WORKER_SOURCE], { type: "text/javascript" }));
       let worker = null;
       try {
         worker = new Worker(url);
       } finally {
-        // Worker は作った時点でスクリプトを読み込み始めるため、URL はすぐに解放してよい。
+        // The Worker starts loading the script as soon as it is created, so release the URL immediately.
         URL.revokeObjectURL(url);
       }
       worker.onmessage = onTick;
       worker.onerror = (event) => {
-        // Worker が動かなかった時（CSP など）は、間引かれるがページのタイマーで続ける。
+        // Fall back to the throttled page timer if the Worker fails (for example, because of CSP).
         event?.preventDefault?.();
-        console.warn("非表示の間の入力の送信に Worker を使えなかったため、ページのタイマーで続けます。");
+        console.warn("Could not use a Worker to send input while hidden. Using the page timer instead.");
         if (hiddenInputPump?.worker === worker) {
           worker.terminate();
           hiddenInputPump = { worker: null, intervalId: setInterval(onTick, HIDDEN_INPUT_PUMP_INTERVAL_MS) };
@@ -13454,7 +13447,7 @@
       worker.postMessage({ interval: HIDDEN_INPUT_PUMP_INTERVAL_MS });
       return { worker, intervalId: null };
     } catch (error) {
-      console.warn("非表示の間の入力の送信に Worker を使えなかったため、ページのタイマーで続けます。", error);
+      console.warn("Could not use a Worker to send input while hidden. Using the page timer instead.", error);
       return { worker: null, intervalId: setInterval(onTick, HIDDEN_INPUT_PUMP_INTERVAL_MS) };
     }
   }
@@ -13473,7 +13466,7 @@
       try {
         worker.postMessage({ interval: 0 });
       } catch {
-        // 止まっている Worker への送信の失敗は無視して、そのまま終わらせる。
+        // Ignore send failures from a stopped Worker and finish shutting down.
       }
       worker.terminate();
     }
@@ -13492,12 +13485,12 @@
     }
     const timestamp = performance.now();
     try {
-      // 設定モードの間は、表示中と同じく送らない（tick も、設定モードの間は入力を進めない）。
+      // Do not send during setup, just as tick does not advance input in setup while visible.
       if (setupModeActive() || state.rangePreviewDirection) {
         hiddenInputPumpLastTimestamp = timestamp;
         return;
       }
-      // 顔の検出も rAF で回っているため、非表示の間は 1 回分ずつここで進める。
+      // Face detection also uses rAF; run one pass here while hidden.
       faceTracker?.detectOnce?.();
       if (!hiddenInputPumpLastTimestamp) hiddenInputPumpLastTimestamp = timestamp;
       const delta = Math.max(0, Math.min(HIDDEN_INPUT_PUMP_MAX_DELTA_SECONDS, (timestamp - hiddenInputPumpLastTimestamp) / 1000));
@@ -13557,7 +13550,7 @@
         highlightGyroLagX = 0;
         highlightGyroLagY = 0;
         updateAudioMeterVisuals(0);
-        if (ui.mouthReadout) ui.mouthReadout.textContent = "とじ";
+        if (ui.mouthReadout) ui.mouthReadout.textContent = "Closed";
         if (ui.angleReadout) ui.angleReadout.textContent = `${Math.round(state.angleX * 100)}, ${Math.round(state.angleY * 100)}`;
         render();
         return;
@@ -13570,7 +13563,7 @@
       updateHighlightPulse(delta);
       render();
     } catch (error) {
-      // 恒常的な例外時に 60fps でログ/DOM 更新を垂れ流さないようスロットルする。
+      // Throttle logs and DOM updates if errors recur at 60 fps.
       const errorNow = (typeof performance !== "undefined" && performance.now) ? performance.now() : timestamp || 0;
       if (errorNow - lastTickErrorLogAt > TICK_ERROR_LOG_INTERVAL_MS) {
         lastTickErrorLogAt = errorNow;
@@ -13778,19 +13771,17 @@
     button.setAttribute("aria-pressed", String(Boolean(enabled)));
   }
 
-  // ---- Phase 6: activeTool統一（最小版） ----
-  // 6つの setup ツール（editMode + 5つの別boolean setupMode）の排他制御を一元化する。
-  // on/off 文言は現状の各ハンドラ内 syncButtonPressed 呼出の引数と完全一致。
+  // Keep all six setup tools mutually exclusive. These labels match those passed to syncButtonPressed in the handlers.
   const SETUP_TOOLS = {
-    editMode:        { button: "editModeButton",        on: "編集モード ON",     off: "編集モード OFF",     state: "editMode" },
-    eyeSetup:        { button: "eyeSetupButton",        on: "瞳の位置を編集 ON",   off: "瞳の位置を編集 OFF",   state: "eyeSetupMode" },
-    highlightSetup:  { button: "highlightSetupButton",  on: "ハイライトを配置 ON", off: "ハイライトを配置 OFF", state: "highlightSetupMode" },
-    faceDepthSetup:  { button: "faceDepthSetupButton",  on: "点を編集 ON",         off: "点を編集 OFF",         state: "faceDepthSetupMode" },
-    neckPivotSetup:  { button: "neckPivotSetupButton",  on: "首の支点を編集 ON",   off: "首の支点を編集 OFF",   state: "neckPivotSetupMode" },
-    hairBundleSetup: { button: "hairBundleSetupButton", on: "髪束を編集 ON",       off: "髪束を編集 OFF",       state: "hairBundleSetupMode" },
+    editMode:        { button: "editModeButton",        on: "Edit mode ON",            off: "Edit mode OFF",            state: "editMode" },
+    eyeSetup:        { button: "eyeSetupButton",        on: "Edit pupil positions ON", off: "Edit pupil positions OFF", state: "eyeSetupMode" },
+    highlightSetup:  { button: "highlightSetupButton",  on: "Place highlights ON",     off: "Place highlights OFF",     state: "highlightSetupMode" },
+    faceDepthSetup:  { button: "faceDepthSetupButton",  on: "Edit depth points ON",    off: "Edit depth points OFF",    state: "faceDepthSetupMode" },
+    neckPivotSetup:  { button: "neckPivotSetupButton",  on: "Edit neck pivot ON",      off: "Edit neck pivot OFF",      state: "neckPivotSetupMode" },
+    hairBundleSetup: { button: "hairBundleSetupButton", on: "Edit hair strands ON",    off: "Edit hair strands OFF",    state: "hairBundleSetupMode" },
   };
 
-  // 6つの drag 変数は IIFE トップレベルのクロージャスコープで宣言されているため一括クリア可能。
+  // All six drag variables live in the enclosing function and can be cleared together.
   function clearSetupDrags() {
     editDrag = null;
     eyeSetupDrag = null;
@@ -13800,11 +13791,11 @@
     hairBundleSetupDrag = null;
   }
 
-  // name === null で全 setup ツールを解除。resetPreview:false で setRangePreviewDirection 側からの
-  // 再帰呼出を回避する（方向プレビュー開始時に setup 系だけ解除したい場合に使用）。
+  // A null name clears all setup tools. Pass resetPreview:false from setRangePreviewDirection
+  // to avoid recursion when starting a preview.
   function setActiveSetupTool(name, { resetPreview = true } = {}) {
     if (name && characterWizard?.active) {
-      setCharacterWizardStatus("新キャラセットアップ中は右パネルの編集ボタンは使えません。完了または中止してから切り替えてください。");
+      setCharacterWizardStatus("The right-panel editing controls are unavailable during character setup. Finish or cancel setup first.");
       updateCharacterWizardSetupControls();
       return false;
     }
@@ -13824,11 +13815,10 @@
     if (ui.subHighlightControls) ui.subHighlightControls.hidden = !state.subHighlightEnabled;
   }
 
-  // ---- Phase 4: baseline 基準値・変更済み表示 関数群 ----
+  // Baseline settings and changed badges.
 
-  function captureBaselineSettings(label = "基準値") {
-    // payload全体を入れると buildAllSettingsPayload() 経由で baseline が再帰的に膨らむため、
-    // state だけを保持する。includeBaseline:false で再帰を遮断する。
+  function captureBaselineSettings(label = "Baseline") {
+    // Keep only state and pass includeBaseline:false so buildAllSettingsPayload() cannot nest older baselines.
     const payload = buildAllSettingsPayload({ includeItemImages: false, includeBaseline: false });
     baselineSettings = {
       label,
@@ -13847,10 +13837,10 @@
     return state[key] !== base;
   }
 
-  // bindRange 対象外の control-row（color/button 等）。ALL_SETTINGS_* に無いキーもここで badge 対象にする。
+  // Include controls not handled by bindRange (colors, buttons, etc.) and keys absent from ALL_SETTINGS_* in badge updates.
   const BASELINE_EXTRA_KEYS = ["bgColor", "hairColor"];
 
-  // 各キーから対応するコントロール要素へのセレクタ。id と一致しないものだけ明示する。
+  // Only specify selectors where the key differs from the control ID.
   const BASELINE_CONTROL_MAP = {
     bgColor: "#backgroundColorInput",
     hairColor: "#hairColorInput",
@@ -13881,7 +13871,7 @@
     const keys = ADJUST_SECTION_KEYS[sectionName] || [];
     const baseState = baselineSettings?.state;
     if (!baseState) {
-      setEditStatus("基準値がありません。「はじめる」の「現在を基準値として保存」で保存してください。");
+      setEditStatus("No baseline yet. Select “Save current settings as baseline” in Get started.");
       return;
     }
     for (const key of keys) {
@@ -13889,22 +13879,21 @@
     }
     syncAllSettingControls();
     updateAllChangedBadges();
-    setEditStatus(`${sectionName} を基準値へ戻しました。`);
+    setEditStatus(`Reset ${sectionName} to baseline.`);
   }
 
-  // Phase 5: A/B スナップショット（最小実装・UI02 L666-702 準拠）
-  // payload 全体ではなく state のみを保存/復元することで、PNGアイテム消失を回避する。
+  // Save and restore only state in the A/B snapshot so PNG items are not lost.
   let adjustSnapshotState = null;
 
   function saveAdjustSnapshot() {
     const payload = buildAllSettingsPayload({ includeItemImages: false, includeBaseline: false });
     adjustSnapshotState = { ...payload.state };
-    setEditStatus("今の状態を保存しました。");
+    setEditStatus("Snapshot saved.");
   }
 
   function restoreAdjustSnapshot() {
     if (!adjustSnapshotState) {
-      setEditStatus("保存した状態がありません。「今の状態を保存」で保存してください。");
+      setEditStatus("No saved snapshot. Select “Save snapshot” first.");
       return false;
     }
     applyAllSettingsState(adjustSnapshotState);
@@ -13918,7 +13907,7 @@
     syncAllSettingControls();
     updateAllChangedBadges();
     setPreviewTarget(0, 0);
-    setEditStatus("保存した状態に戻しました。");
+    setEditStatus("Snapshot restored.");
     return true;
   }
 
@@ -13939,16 +13928,16 @@
     if (ui.editLayerSelect) ui.editLayerSelect.value = state.editLayer;
     if (ui.editKeySelect) ui.editKeySelect.value = state.editKey;
     if (ui.hairBundleFocusSelect) ui.hairBundleFocusSelect.value = normalizeHairBundleFocus(hairBundleFocus);
-    syncButtonPressed(ui.editModeButton, "編集モード ON", "編集モード OFF", state.editMode);
-    syncButtonPressed(ui.eyeSetupButton, "瞳の位置を編集 ON", "瞳の位置を編集 OFF", state.eyeSetupMode);
-    syncButtonPressed(ui.highlightSetupButton, "ハイライトを配置 ON", "ハイライトを配置 OFF", state.highlightSetupMode);
-    syncButtonPressed(ui.faceDepthSetupButton, "点を編集 ON", "点を編集 OFF", state.faceDepthSetupMode);
-    syncButtonPressed(ui.neckPivotSetupButton, "首の支点を編集 ON", "首の支点を編集 OFF", state.neckPivotSetupMode);
-    syncButtonPressed(ui.hairBundleSetupButton, "髪束を編集 ON", "髪束を編集 OFF", state.hairBundleSetupMode);
-    syncButtonPressed(ui.demoTalkButton, "口パクデモ ON", "口パクデモ OFF", state.demoTalk);
-    syncButtonPressed(ui.idleMotionButton, "待機ゆれ ON", "待機ゆれ OFF", state.idleMotionEnabled);
-    syncButtonPressed(ui.diagonalFaceWarpButton, "斜め補正 ON", "斜め補正 OFF", state.diagonalFaceWarpEnabled);
-    syncButtonPressed(ui.blinkButton, "まばたき ON", "まばたき OFF", state.autoBlink);
+    syncButtonPressed(ui.editModeButton, "Edit mode ON", "Edit mode OFF", state.editMode);
+    syncButtonPressed(ui.eyeSetupButton, "Edit pupil positions ON", "Edit pupil positions OFF", state.eyeSetupMode);
+    syncButtonPressed(ui.highlightSetupButton, "Place highlights ON", "Place highlights OFF", state.highlightSetupMode);
+    syncButtonPressed(ui.faceDepthSetupButton, "Edit depth points ON", "Edit depth points OFF", state.faceDepthSetupMode);
+    syncButtonPressed(ui.neckPivotSetupButton, "Edit neck pivot ON", "Edit neck pivot OFF", state.neckPivotSetupMode);
+    syncButtonPressed(ui.hairBundleSetupButton, "Edit hair strands ON", "Edit hair strands OFF", state.hairBundleSetupMode);
+    syncButtonPressed(ui.demoTalkButton, "Lip sync demo ON", "Lip sync demo OFF", state.demoTalk);
+    syncButtonPressed(ui.idleMotionButton, "Idle motion ON", "Idle motion OFF", state.idleMotionEnabled);
+    syncButtonPressed(ui.diagonalFaceWarpButton, "Diagonal correction ON", "Diagonal correction OFF", state.diagonalFaceWarpEnabled);
+    syncButtonPressed(ui.blinkButton, "Blinking ON", "Blinking OFF", state.autoBlink);
     updateMouseFollowButton();
     updateRangePreviewButtons();
     updateItemLayerUi();
@@ -13971,7 +13960,7 @@
     } else {
       pauseMainAnimationLoop();
     }
-    // 非表示の間は、OBS 連携が ON なら入力だけを送り続ける（表示に戻ったら tick に戻す）。
+    // Keep sending input while hidden if OBS integration is enabled; resume tick when visible.
     syncHiddenInputPump();
   }
 
@@ -13986,13 +13975,13 @@
     micOn = false;
     micPending = false;
     if (ui.micButton) ui.micButton.disabled = false;
-    syncButtonPressed(ui.micButton, "マイク停止", "マイク開始", false);
+    syncButtonPressed(ui.micButton, "Stop mic", "Start mic", false);
     if (faceTracker) {
       faceTracker.stop();
       faceTracker = null;
     }
-    syncButtonPressed(ui.faceTrackButton, "顔トラッキング停止", "顔トラッキング開始", false);
-    setFaceTrackStatus("顔トラッキング: OFF（マウス操作）");
+    syncButtonPressed(ui.faceTrackButton, "Stop face tracking", "Start face tracking", false);
+    setFaceTrackStatus("Face tracking: Off (mouse control)");
   }
 
   function restoreResourcesAfterPageShow(event) {
@@ -14011,8 +14000,8 @@
   }
 
   function handlePageHide() {
-    // pagehideではブラウザが非同期IndexedDB処理を最後まで待つ保証がない。
-    // それでも未保存設定を即時flushへ渡し、画像/音声/カメラなどのリソース解放は必ず実行する。
+    // The browser may not wait for async IndexedDB operations in pagehide.
+    // Start flushing unsaved settings immediately and release image, audio, and camera resources.
     restoreMicAfterPageShow = micOn || micPending;
     restoreFaceTrackAfterPageShow = isFaceTrackingActive();
     void flushActiveCharacterAutosave({ reason: "pagehide", forceSettings: true });
@@ -14048,7 +14037,7 @@
     ui.characterSwitcherButton?.addEventListener("click", () => toggleCharacterSwitcherMenu());
     ui.addCharacterButton?.addEventListener("click", () => {
       if (!canSwitchCharacterNow()) {
-        setEditStatus(characterBlockedMessage("編集中・設定中はキャラを追加できません。編集を完了または中止してください。"));
+        setEditStatus(characterBlockedMessage("Cannot add a character while editing or during setup. Finish or cancel first."));
         return;
       }
       if (ui.addCharacterFileInput) {
@@ -14136,8 +14125,8 @@
     try {
       await loadItemFiles(event.dataTransfer.files);
     } catch (error) {
-      console.warn("PNGアイテムのドロップ処理に失敗しました。", error);
-      setItemStatus("PNGアイテムの追加に失敗しました。");
+      console.warn("Could not process the dropped PNG item.", error);
+      setItemStatus("Could not add the PNG item.");
     }
   }
 
@@ -14171,16 +14160,16 @@
       try {
         await loadItemFiles(event.dataTransfer.files);
       } catch (error) {
-        console.warn("PNGアイテムのドロップ処理に失敗しました。", error);
-        setItemStatus("PNGアイテムの追加に失敗しました。");
+        console.warn("Could not process the dropped PNG item.", error);
+        setItemStatus("Could not add the PNG item.");
       }
     });
     ui.itemFileInput.addEventListener("change", async () => {
       try {
         await loadItemFiles(ui.itemFileInput.files);
       } catch (error) {
-        console.warn("PNGアイテムの追加に失敗しました。", error);
-        setItemStatus("PNGアイテムの追加に失敗しました。");
+        console.warn("Could not add the PNG item.", error);
+        setItemStatus("Could not add the PNG item.");
       } finally {
         ui.itemFileInput.value = "";
       }
@@ -14230,7 +14219,7 @@
       if (!itemLayerSupportsDeformFollow(layer)) {
         layer.deformFollowEnabled = false;
         if (hadDeformFollow) {
-          setItemStatus("この重なり位置は顔・髪の変形連動に対応していないため、変形連動をOFFにしました。");
+          setItemStatus("This layer position does not support face or hair deformation. Deformation linking was turned off.");
         }
       }
       itemHandleVisible = true;
@@ -14296,9 +14285,9 @@
     ui.characterWizardOkButton?.addEventListener("click", () => completeCharacterWizardStep());
     ui.characterWizardCancelButton?.addEventListener("click", () => {
       closeCharacterWizard({ restore: true });
-      setEditStatus("新キャラセットアップを中止しました。元の点設定に戻しました。");
+      setEditStatus("Character setup canceled. Original points restored.");
     });
-    // 表示の大きさ・位置は、ウィザードを中止しても戻さない（元に戻すのは点の設定だけ）ので、ここで未保存にする。
+    // Canceling the wizard restores only points, not display size or position, so mark those changes unsaved.
     ui.characterWizardSizeDownButton?.addEventListener("click", () => {
       setAvatarSize(state.avatarSize - 10);
       markActiveCharacterDirty("settings", "wizard-view");
@@ -14403,10 +14392,10 @@
       updateChangedBadgeForControl("subHighlightEnabled");
       if (state.subHighlightEnabled) {
         ensureSubHighlightPoints();
-        setHighlightSetupStatus("サブハイライトをONにしました。ハイライトを配置ONでサブ光も移動できます。");
+        setHighlightSetupStatus("Secondary highlights enabled. Turn on “Place highlights” to move them.");
       } else {
         if (highlightSetupDrag?.kind === "sub") highlightSetupDrag = null;
-        setHighlightSetupStatus("サブハイライトをOFFにしました。");
+        setHighlightSetupStatus("Secondary highlights disabled.");
       }
       updateSubHighlightControls();
     });
@@ -14418,9 +14407,9 @@
         ensureEyeCenters();
         ensureHighlightPoints();
         setPreviewTarget(0, 0);
-        setHighlightSetupStatus("左右の光マーカーを、白い光を置きたい位置へドラッグしてください。");
+        setHighlightSetupStatus("Drag each marker where you want the white highlight.");
       } else {
-        setHighlightSetupStatus("ハイライトを配置OFF。ズレる時だけ再編集できます。");
+        setHighlightSetupStatus("Highlight placement is off. Turn it back on if adjustment is needed.");
       }
     });
 
@@ -14438,9 +14427,9 @@
       if (state.faceDepthSetupMode) {
         ensureFaceDepthAnchors();
         setPreviewTarget(0, 0);
-        setFaceDepthSetupStatus("5つの丸を、左目・右目・鼻・口・顎の中心へドラッグしてください。");
+        setFaceDepthSetupStatus("Drag the five circles to the centers of the left eye, right eye, nose, mouth, and chin.");
       } else {
-        setFaceDepthSetupStatus("点を編集OFF。ズレる時だけ再編集できます。");
+        setFaceDepthSetupStatus("Depth point editing is off. Turn it back on if adjustment is needed.");
       }
     });
 
@@ -14458,9 +14447,9 @@
       if (state.neckPivotSetupMode) {
         ensureNeckPivot();
         setPreviewTarget(0, 0);
-        setNeckPivotSetupStatus("紫の丸を首の付け根へドラッグしてください。");
+        setNeckPivotSetupStatus("Drag the purple circle to the base of the neck.");
       } else {
-        setNeckPivotSetupStatus("首の支点を編集OFF。ズレる時だけ再編集できます。");
+        setNeckPivotSetupStatus("Neck pivot editing is off. Turn it back on if adjustment is needed.");
       }
     });
 
@@ -14477,7 +14466,7 @@
       ui.hairBundleFocusSelect.value = hairBundleFocus;
       hairBundleSetupDrag = null;
       setHairBundleSetupStatus(
-        `髪束の表示を「${hairBundleFocusLabel()}」にしました。触れるのは表示中の線だけです。`
+        `Showing: ${hairBundleFocusLabel()}. Only visible guides can be edited.`
       );
     });
 
@@ -14487,9 +14476,9 @@
       if (state.hairBundleSetupMode) {
         ensureHairBundleRig();
         setPreviewTarget(0, 0);
-        setHairBundleSetupStatus(`表示中: ${hairBundleFocusLabel()}。白丸は髪束の上端・頭に入っていくあたり、色丸は大きく揺らしたい毛先に置きます。`);
+        setHairBundleSetupStatus(`Showing: ${hairBundleFocusLabel()}. Place the white circle at the root where the strand meets the head and the colored circle at the tip that should sway the most.`);
       } else {
-        setHairBundleSetupStatus("髪束を編集OFF。ズレる時だけ再編集できます。");
+        setHairBundleSetupStatus("Hair strand editing is off. Turn it back on if adjustment is needed.");
       }
     });
 
@@ -14512,9 +14501,9 @@
       if (state.eyeSetupMode) {
         ensureEyeCenters();
         setPreviewTarget(0, 0);
-        setEyeSetupStatus("左右の丸を黒目や虹彩の中心へドラッグしてください。");
+        setEyeSetupStatus("Drag both circles to the centers of the pupils or irises.");
       } else {
-        setEyeSetupStatus("瞳の位置を編集OFF。新キャラ時は自動でおまかせまたは再編集できます。");
+        setEyeSetupStatus("Pupil editing is off. For a new character, place the points automatically or edit them again.");
       }
     });
 
@@ -14565,28 +14554,28 @@
         state.showMesh = true;
         if (ui.showMesh) ui.showMesh.checked = true;
         setEditPreviewFromKey();
-        setEditStatus("格子点をドラッグして、選択キーの形を作れます。");
+        setEditStatus("Drag grid points to shape the selected key.");
       } else {
-        setEditStatus("編集モードOFF。通常のマウス追従に戻りました。");
+        setEditStatus("Edit mode is off. Normal mouse tracking has resumed.");
       }
     });
 
     ui.editLayerSelect?.addEventListener("change", () => {
       state.editLayer = ui.editLayerSelect.value;
-      setEditStatus(`編集レイヤー: ${state.editLayer}`);
+      setEditStatus(`Editing layer: ${state.editLayer}`);
     });
 
     ui.editKeySelect?.addEventListener("change", () => {
       state.editKey = ui.editKeySelect.value;
       if (state.editMode) setEditPreviewFromKey();
-      setEditStatus(`編集キー: ${state.editKey}`);
+      setEditStatus(`Editing key: ${state.editKey}`);
     });
 
   }
 
   function bindObsAndFileControls() {
     setObsPreset(loadObsPresetKey(), { announce: false });
-    setObsStatus("OBS Browser Sourceには下のURLを貼り付けます。軽量プリセットが一番おすすめです。");
+    setObsStatus("Paste the URL below into an OBS Browser Source. The lightweight preset is recommended.");
     ui.obsPresetButtons?.forEach((button) => {
       button.addEventListener("click", () => setObsPreset(button.dataset.obsPreset));
     });
@@ -14601,7 +14590,7 @@
         setEditStatus(busyReason);
         return;
       }
-      if (characterLibraryReady && activeCharacterId && !window.confirm("選択した .purupuru で現在のキャラを置き換えます。よろしいですか？")) {
+      if (characterLibraryReady && activeCharacterId && !window.confirm("Replace the current character with the selected .purupuru file?")) {
         return;
       }
       loadAllSettings();
@@ -14621,7 +14610,7 @@
     });
     ui.resetAllDeformersButton?.addEventListener("click", () => {
       deformers = createDefaultDeformers();
-      setEditStatus("全デフォーマを初期化しました。");
+      setEditStatus("Reset all deformers.");
       markActiveCharacterDirty("settings", "warp-reset-all");
     });
 
@@ -14636,9 +14625,9 @@
       if (isFaceTrackingActive()) faceTracker.requestCalibration();
     });
 
-    // マウス追従・待機ゆれは、キャラごとではなく、この画面の間だけの共通の切り替え
-    // （captureGlobalRuntimeSettings で、キャラを切り替えても今の値のまま。起動し直すと既定の値に戻る）。
-    // キャラに保存しても使われないので、未保存の印は付けない。
+    // Mouse tracking and idle motion are session-wide toggles. captureGlobalRuntimeSettings
+    // preserves them across character switches, but a reload restores defaults.
+    // They are not saved with a character, so do not mark that character as unsaved.
     ui.mouseFollowButton?.addEventListener("click", () => {
       state.mouseFollowEnabled = !state.mouseFollowEnabled;
       if (!state.mouseFollowEnabled && !isFaceTrackingActive()) {
@@ -14656,7 +14645,7 @@
 
     ui.demoTalkButton?.addEventListener("click", () => {
       state.demoTalk = !state.demoTalk;
-      setButtonLabel(ui.demoTalkButton, `口パクデモ ${state.demoTalk ? "ON" : "OFF"}`);
+      setButtonLabel(ui.demoTalkButton, `Lip sync demo ${state.demoTalk ? "ON" : "OFF"}`);
       ui.demoTalkButton.setAttribute("aria-pressed", String(state.demoTalk));
     });
 
@@ -14672,20 +14661,20 @@
           state.targetY = 0;
         }
       }
-      syncButtonPressed(ui.idleMotionButton, "待機ゆれ ON", "待機ゆれ OFF", state.idleMotionEnabled);
+      syncButtonPressed(ui.idleMotionButton, "Idle motion ON", "Idle motion OFF", state.idleMotionEnabled);
       updateMouseFollowButton();
     });
 
     ui.diagonalFaceWarpButton?.addEventListener("click", () => {
       state.diagonalFaceWarpEnabled = !state.diagonalFaceWarpEnabled;
-      syncButtonPressed(ui.diagonalFaceWarpButton, "斜め補正 ON", "斜め補正 OFF", state.diagonalFaceWarpEnabled);
+      syncButtonPressed(ui.diagonalFaceWarpButton, "Diagonal correction ON", "Diagonal correction OFF", state.diagonalFaceWarpEnabled);
       updateChangedBadgeForControl("diagonalFaceWarpEnabled");
       markActiveCharacterDirty("settings", "diagonal-face-warp");
     });
 
     ui.blinkButton?.addEventListener("click", () => {
       state.autoBlink = !state.autoBlink;
-      setButtonLabel(ui.blinkButton, `まばたき ${state.autoBlink ? "ON" : "OFF"}`);
+      setButtonLabel(ui.blinkButton, `Blinking ${state.autoBlink ? "ON" : "OFF"}`);
       ui.blinkButton.setAttribute("aria-pressed", String(state.autoBlink));
       scheduleBlink();
       markActiveCharacterDirty("settings", "auto-blink");
@@ -14708,7 +14697,7 @@
 
     ui.faceCalibrateButton?.addEventListener("click", () => {
       if (!isFaceTrackingActive()) {
-        setFaceTrackStatus("顔トラッキング: 開始してからキャリブレーションできます。");
+        setFaceTrackStatus("Face tracking: Start face tracking before calibrating.");
         return;
       }
       faceTracker.requestCalibration();
@@ -14794,7 +14783,7 @@
     updateRangePreviewButtons();
     bindSectionNav();
 
-    // Phase 4: baseline 基準値 UI のバインド
+    // Bind baseline controls.
     document.querySelectorAll("[data-reset-section]").forEach((button) => {
       button.addEventListener("click", () => {
         resetSectionToBaseline(button.dataset.resetSection);
@@ -14803,13 +14792,13 @@
     });
     const captureBaselineButton = document.querySelector("#captureBaselineButton");
     captureBaselineButton?.addEventListener("click", () => {
-      captureBaselineSettings("手動保存した基準値");
+      captureBaselineSettings("Manually saved baseline");
       updateAllChangedBadges();
-      setEditStatus("現在の状態を基準値として保存しました。");
+      setEditStatus("Saved the current settings as the baseline.");
       markActiveCharacterDirty("settings", "baseline-capture");
     });
 
-    // Phase 5: A/B スナップショット
+    // Bind A/B snapshot controls.
     const saveSnapshotButton = document.querySelector("#saveSnapshotButton");
     saveSnapshotButton?.addEventListener("click", () => {
       saveAdjustSnapshot();
@@ -14834,8 +14823,8 @@
     bindNavigationAndBaselineControls();
   }
   deformers = createDefaultDeformers();
-  // 起動時は同梱 default-settings.json を正とする。
-  // 過去のブラウザ内保存を自動読込すると、デフォルト更新後も古いキャラ設定が混ざるため読まない。
+  // Use the bundled default-settings.json at startup. Do not auto-load older browser
+  // settings, which would mix outdated character settings with updated defaults.
   ensureFaceDepthAnchors();
   ensureNeckPivot();
   applyObsModeDefaults();
@@ -14844,7 +14833,7 @@
   try {
     meshRenderer = createMeshRenderer(CROP.w, CROP.h);
   } catch (error) {
-    console.warn("WebGLメッシュ初期化に失敗したためCanvas描画で起動します。", error);
+    console.warn("WebGL mesh initialization failed. Starting with Canvas 2D.", error);
     meshRenderer = null;
   }
   scheduleBlink();
@@ -14852,12 +14841,12 @@
     .then(async () => {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       if (!OBS_MODE) await initializeCharacterLibraryAfterAssetsReady();
-      // OBS の画面のスナップショットとプリセットは、SSE のイベント（つながった直後に送り直される最新を含む）で当てる。
+      // Apply OBS snapshots and presets via SSE, including the latest values resent on connection.
       resolveObsSnapshotLoadsReady?.();
     })
     .catch((error) => {
       resolveObsSnapshotLoadsReady?.();
-      // 素材を読めなかった時は、キャラ管理の準備もしない。.purupuru での置き換え（復旧の手段）を断らないようにする。
+      // If assets failed to load, skip library setup but still allow recovery by replacing them with a .purupuru file.
       characterLibraryInitPending = false;
       loadError = error instanceof Error ? error.message : String(error);
       setStatus("error");

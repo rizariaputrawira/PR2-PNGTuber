@@ -59,9 +59,9 @@ def verify_checksum_file(checksum_file: Path) -> list[str]:
         if actual.lower() != expected.lower():
             errors.append(f"{relative}: expected {expected}, got {actual}")
     if not listed:
-        # 一覧が空だと、何も確かめずに合格していた。
+        # Reject an empty list so verification cannot pass without checking any files.
         errors.append(f"{checksum_file}: no checksum entries")
-    # 一覧に無いファイルは、確かめられないまま配られるので、見逃さない。
+    # Reject unlisted files so they cannot ship without verification.
     checksum_path = checksum_file.resolve()
     for path in sorted(item for item in base_dir.rglob("*") if item.is_file()):
         resolved = path.resolve()

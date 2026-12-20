@@ -67,7 +67,8 @@ class ProjectStaticTests(unittest.TestCase):
 
     def js_function_body(self, source: str, signature: str) -> str:
         start = source.index(signature)
-        # 引数の分割代入（({ reason = "" } = {})）の { を本体と取り違えないよう、引数の ) の後から本体を探す。
+        # Look for the body after the closing parenthesis so a destructured
+        # parameter such as ({ reason = "" } = {}) is not mistaken for it.
         params_open = source.find("(", start)
         first_brace = source.index("{", start)
         body_search_from = start
@@ -78,7 +79,7 @@ class ProjectStaticTests(unittest.TestCase):
         return source[brace + 1:close]
 
     def js_matching_index(self, source: str, open_index: int, open_char: str, close_char: str) -> int:
-        # open_index の括弧に対応する閉じ括弧の位置を返す（文字列・コメントの中は飛ばす）。
+        # Find the closing delimiter that matches open_index, skipping strings and comments.
         depth = 0
         quote: str | None = None
         escaped = False
@@ -132,8 +133,8 @@ class ProjectStaticTests(unittest.TestCase):
         return struct.unpack(">II", data[:8])
 
     def iter_public_paths(self):
-        # 公開される物（git が追跡している物と、まだ追加していないが無視されていない物）だけを見る。
-        # 手元の .venv・node_modules・settings/ などに入った物で、検査が落ちないように。
+        # Check tracked and unignored untracked files, not local files in
+        # directories such as .venv, node_modules, or settings/.
         try:
             listed = subprocess.run(
                 ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
@@ -144,7 +145,7 @@ class ProjectStaticTests(unittest.TestCase):
         except (OSError, subprocess.CalledProcessError):
             listed = None
         if listed is None:
-            # git が使えない時（展開しただけのフォルダなど）は、よくある手元のフォルダを除いて全部を見る。
+            # In an unpacked copy without Git, skip common local directories.
             local_only = {".git", "__pycache__", ".venv", "venv", "node_modules"}
             for path in ROOT.rglob("*"):
                 if local_only.intersection(path.relative_to(ROOT).parts):
@@ -366,9 +367,9 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn("assets/demo-avatar/", readme)
         self.assertIn("assets/demo-avatar02/", readme)
         self.assertIn("assets/demo-avatar03/", readme)
-        self.assertIn("使い方 / Usage", usage)
+        self.assertRegex(usage, r"(?m)^# Usage$")
         self.assertIn("Codex / Claude Code", usage)
-        self.assertIn("同じキャンバスサイズ・同じ位置合わせ", usage)
+        self.assertIn("Use the same canvas size and alignment for every PNG in a character.", usage)
         old_character_dir = "new" + "-character"
         old_character_path = f"assets/characters/{old_character_dir}/"
         self.assertFalse((ROOT / "assets" / "characters").exists())
@@ -382,19 +383,19 @@ class ProjectStaticTests(unittest.TestCase):
         html = self.read_text("index.html")
         usage = self.read_text("docs/usage.md")
         self.assertIn('bgColor: "#FFF8EE"', app)
-        self.assertIn('id="backgroundReadout">クリーム</strong>', html)
+        self.assertIn('id="backgroundReadout">Cream</strong>', html)
         self.assertIn('data-bg="#FFF8EE" aria-pressed="true"', html)
         self.assertIn('data-bg="#00FF00" aria-pressed="false"', html)
         self.assertIn('id="backgroundColorInput" class="color-input" type="color" value="#FFF8EE"', html)
-        self.assertIn('default is `クリーム (#FFF8EE)`', usage)
+        self.assertIn("default is `Cream (#FFF8EE)`", usage)
 
     def test_public_readme_explains_ai_assisted_pngtuber_workflow(self) -> None:
         readme = self.read_text("README.md")
-        self.assertIn("表情差分PNG + 前髪 + 後ろ髪", readme)
+        self.assertIn("Expression PNGs + front hair + back hair", readme)
         self.assertIn("Codex / Claude Code", readme)
-        self.assertIn("使い方 / Usage", readme)
-        self.assertIn("すべて透過PNG", readme)
-        self.assertIn("同じキャンバスサイズ・同じ位置合わせ", readme)
+        self.assertIn("[Usage](./docs/usage.md)", readme)
+        self.assertIn("Use transparent PNGs for all images.", readme)
+        self.assertIn("Use the same canvas size and alignment for every PNG in a character.", readme)
 
     def test_purupuru_package_is_documented_as_self_contained(self) -> None:
         readme = self.read_text("README.md")
@@ -403,21 +404,21 @@ class ProjectStaticTests(unittest.TestCase):
         app = self.read_text("app.js")
 
         for text in [
-            "画像込みのポータブルな `.purupuru` アバターパッケージ",
-            "元のPNG素材フォルダに依存しない",
+            "portable `.purupuru` avatar package with images included",
+            "does not depend on the original PNG asset folder",
         ]:
             self.assertIn(text, readme)
 
         for text in [
-            "画像込みのポータブルなアバターパッケージ",
-            "別PCへ渡した場合でも、`.purupuru` ファイルがあればキャラを読み込めます",
-            "別PCへ移行する場合は、素材フォルダではなく `.purupuru` を渡すのが安全",
+            "portable avatar package with images included",
+            "switch to another computer, you can still load the character from the `.purupuru` file",
+            "When moving to another computer, transfer the `.purupuru` file rather than the asset folder",
         ]:
             self.assertIn(text, usage)
 
-        self.assertIn("画像込み .purupuru 保存", html)
-        self.assertIn("元PNGの場所に依存しないため、バックアップや別PCへの移行に使えます", html)
-        self.assertIn("調整値を画像込みで保存しました", app)
+        self.assertIn("Save .purupuru with images", html)
+        self.assertIn("Use it for backups or to move to another PC without needing the original PNG files.", html)
+        self.assertIn("Exported .purupuru. Saved avatar PNGs, PNG items, and settings with images.", app)
 
     def test_license_is_apache_2_and_assets_are_separate(self) -> None:
         license_text = self.read_text("LICENSE")
@@ -784,7 +785,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertEqual(stderr.getvalue(), "")
 
     def test_local_server_sse_runtime_normal_path(self) -> None:
-        # ほかの検査が残した OBS の状態に左右されないよう、新しい ObsHub で動かす。
+        # Use a fresh ObsHub so OBS state from other tests does not affect this test.
         hub = ObsHub()
         patcher = mock.patch.object(local_server_module, "OBS_HUB", hub)
         patcher.start()
@@ -793,7 +794,7 @@ class ProjectStaticTests(unittest.TestCase):
         host, port = server.server_address
         stream = HTTPConnection(host, port, timeout=5)
         try:
-            # 前のサーバーの大きい番号で再接続しても、新しいイベントを受け取れる。
+            # A reconnect with a high event ID from the previous server still receives new events.
             stream.request("GET", "/api/obs/events?lastEventId=999999")
             response = stream.getresponse()
             self.assertEqual(response.status, 200)
@@ -824,7 +825,7 @@ class ProjectStaticTests(unittest.TestCase):
             event_text = "".join(lines)
             self.assertIn("event: input\n", event_text)
             self.assertIn('"text":"hello"', event_text)
-            # id にはサーバーの起動ごとの印が付く（再接続の時に、前のサーバーの番号と見分けるため）。
+            # The boot prefix distinguishes event IDs from previous server runs on reconnect.
             self.assertIn(f"id: {hub.boot_id}-1\n", event_text)
         finally:
             stream.close()
@@ -833,7 +834,7 @@ class ProjectStaticTests(unittest.TestCase):
             thread.join(timeout=5)
 
     def test_obs_hub_keeps_latest_of_each_event_type(self) -> None:
-        # 毎秒 20〜30 回の input が、SSE で送る前の snapshot・config を上書きして消さないこと。
+        # Input events arriving 20–30 times per second must not overwrite pending snapshots or configs.
         hub = ObsHub()
         hub.set_snapshot({"createdAt": "s1", "version": 1, "avatarImages": {}})
         hub.set_config({"preset": "high"})
@@ -845,7 +846,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertEqual(events[0][2], {"createdAt": "s1", "version": 1})
         self.assertEqual(events[1][2], {"preset": "high"})
         self.assertEqual(events[2][2], {"angleX": 0.4})
-        # 受け取った後は、それより新しい物だけ。
+        # After receipt, send only newer events.
         hub.set_input({"angleX": 0.9})
         next_seq, next_events = hub.wait_next(seq, timeout=0.05)
         self.assertEqual(next_seq, 8)
@@ -856,13 +857,13 @@ class ProjectStaticTests(unittest.TestCase):
         hub = ObsHub(clock=clock)
         hub.set_snapshot({"createdAt": "s1", "version": 1})
         hub.set_input({"angleX": 0.5})
-        # 前のサーバーの id・古い形式の番号・id なしは、まだ何も受け取っていない扱い。
+        # Treat IDs from previous runs, legacy numeric IDs, and missing IDs as having received nothing.
         for unknown_id in ["not-this-boot-999", "999", "", None]:
             self.assertEqual(hub.parse_event_id(unknown_id), 0)
         self.assertEqual(hub.parse_event_id(hub.event_id(2)), 2)
         _, fresh = hub.wait_next(0, timeout=0.05)
         self.assertEqual([name for _, name, _ in fresh], ["snapshot", "input"])
-        # 古い入力（顔の向き）は送り直さない。送ると、OBS の画面が約 1.2 秒、前の向きで固まる。
+        # Do not replay stale face input, which would freeze OBS in the previous pose for about 1.2 seconds.
         clock.now += ObsHub.INPUT_RESEND_MAX_AGE_SECONDS + 1
         seq, events = hub.wait_next(0, timeout=0.05)
         self.assertEqual(seq, 2)
@@ -870,36 +871,36 @@ class ProjectStaticTests(unittest.TestCase):
 
     def test_obs_page_resyncs_without_reloading_the_same_snapshot(self) -> None:
         app = self.read_text("app.js")
-        # 最後に受け取った id を、そのまま再接続に渡す（最大値だと、サーバーの再起動の後に番号が合わない）。
+        # Reconnect with the last received ID, not the maximum, because server restarts reset numbering.
         self.assertIn('let obsLastEventId = "";', app)
         remember_body = self.js_function_body(app, "function rememberObsEventId(")
         self.assertIn("if (id) obsLastEventId = id;", remember_body)
         connect_body = self.js_function_body(app, "function connectObsEventSource(")
         self.assertNotIn("Math.max(obsLastEventId", connect_body)
         self.assertIn('void requestObsSnapshotLoad(String(event.lastEventId || ""));', connect_body)
-        # 同じ番号（サーバーが付ける）のスナップショットは、画像を読み直さない。
+        # Do not reload images when the snapshot has the same server revision.
         request_body = self.js_function_body(app, "function requestObsSnapshotLoad(")
         self.assertIn("if (expectedRevision && expectedRevision === obsAppliedSnapshotRevision) return true;", request_body)
         load_body = self.js_function_body(app, "async function loadObsSnapshotIfAvailable(")
         self.assertIn("if (revision && revision === obsAppliedSnapshotRevision) return true;", load_body)
         self.assertIn("if (applied) obsAppliedSnapshotRevision = revision;", load_body)
-        # 待っていた物より新しいスナップショットは、自分のイベントの番で当てる（間のプリセットの後）。
+        # Apply a newer snapshot on its own event, after any intervening preset changes.
         self.assertIn("if (expectedRevision && revision !== expectedRevision) return false;", load_body)
         self.assertIn("return loadObsSnapshotIfAvailable(expectedRevision);", request_body)
         self.assertIn("return enqueueObsApply(() => {", request_body)
-        # SSE の config も同じ列に並べ、読み込み中のスナップショットの後に当てる（古いスナップショットが新しいプリセットを上書きしない）。
+        # Queue SSE configs behind loading snapshots so an older snapshot cannot overwrite a newer preset.
         self.assertIn("void enqueueObsApply(() => applyObsPresetConfig(config, { announce: true }));", connect_body)
         self.assertNotIn("applyObsPresetConfig(sanitizeImportedJsonValue(JSON.parse(event.data))", connect_body)
-        # 起動時は、イベントと関係なく最新を取りに行かない（順番が崩れるため）。つながった直後にサーバーが送り直すイベントで当てる。
+        # Preserve event order at startup by relying on server replay after connecting.
         self.assertNotIn("loadObsConfigIfAvailable", app)
-        self.assertEqual(app.count("requestObsSnapshotLoad("), 2)  # 定義と、SSE の snapshot の 1 か所だけ（起動時には呼ばない）
+        self.assertEqual(app.count("requestObsSnapshotLoad("), 2)  # Definition and SSE snapshot handler only.
         startup_body = app[app.index("  loadAssets()\n    .then(async () => {"):]
         startup_body = startup_body[: startup_body.index("  connectObsEventSource();")]
         self.assertIn("resolveObsSnapshotLoadsReady?.();", startup_body)
         self.assertNotIn("requestObsSnapshotLoad", startup_body)
 
     def test_obs_snapshot_response_carries_a_unique_revision(self) -> None:
-        # スナップショットの番号（イベントの id と同じ）を応答に添える。同じミリ秒の 2 つ（createdAt が同じ）も見分けられる。
+        # Return the event ID as the snapshot revision to distinguish snapshots with the same createdAt.
         hub = ObsHub()
         self.assertEqual(hub.snapshot_response(), {})
         hub.set_snapshot({"createdAt": "same-ms", "version": 1, "avatarImages": {}})
@@ -916,7 +917,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertEqual(hub.event_id(snapshot_event[0]), second["obsRevision"])
 
     def test_obs_hub_timeout_sends_no_event(self) -> None:
-        # 以前は、サーバーの再起動の後に大きい番号で再接続して 10 秒何も無いと、空の input を返していた。
+        # Previously, reconnecting with a high ID from before a restart returned empty input after 10 seconds.
         hub = ObsHub()
         self.assertEqual(hub.wait_next(hub.parse_event_id("not-this-boot-99"), timeout=0.05), (0, []))
         self.assertEqual(hub.wait_next(99, timeout=0.05), (0, []))
@@ -936,10 +937,10 @@ class ProjectStaticTests(unittest.TestCase):
             errors = verify_checksum_file(checksum_file)
             self.assertTrue(any("path escapes checksum directory" in error for error in errors))
 
-            # 一覧が空なら失敗する（何も確かめずに合格しない）。
+            # An empty checksum list must not pass without checking anything.
             checksum_file.write_text("# no entries\n", encoding="utf-8")
             self.assertTrue(any("no checksum entries" in error for error in verify_checksum_file(checksum_file)))
-            # 形の違う値と、一覧に無いファイル（確かめられないまま配られる物）も見逃さない。
+            # Reject malformed checksums and unlisted files that would otherwise ship unchecked.
             checksum_file.write_text("abc file.bin\n", encoding="utf-8")
             self.assertTrue(any("invalid sha256" in error for error in verify_checksum_file(checksum_file)))
             checksum_file.write_text(f"{digest} *file.bin\n", encoding="utf-8")
@@ -1081,7 +1082,7 @@ class ProjectStaticTests(unittest.TestCase):
         spring_body = self.js_function_body(app, "function integrateHairSpringBucket(")
         warp_body = self.js_function_body(app, "function hairWarpPoint(")
 
-        # ★5: 毛先ほど減衰比を下げ、ハリのあるオーバーシュートを許容する。
+        # Reduce damping toward the tips to allow springy overshoot.
         self.assertIn("const k1 = lerp(190, 100, t) * stiffness", spring_body)
         self.assertIn("const c1 = lerp(24, 9, t) * damping", spring_body)
         self.assertIn("const k2 = lerp(260, 170, t) * stiffness", spring_body)
@@ -1089,7 +1090,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn("const kP = lerp(132, 56, t) * stiffness", spring_body)
         self.assertIn("const cP = lerp(21, 6.7, t) * damping", spring_body)
 
-        # ★6: angle/head だけ follow-the-leader 化し、wave は段ごとのターゲットを維持する。
+        # Chain only angle and head motion; each segment keeps its own wave target.
         self.assertIn("const HAIR_CHAIN_FOLLOW = 0.68", app)
         self.assertIn("const prev = options.prev || null", spring_body)
         self.assertIn("const axT = prev ? lerp(targets.axTarget, prev.anglePos, chain) : targets.axTarget", spring_body)
@@ -1100,7 +1101,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn("bucket.wavePosY - wave.y", spring_body)
         self.assertEqual(app.count("prev: i > 0 ? spring.buckets[i - 1] : null"), 2)
 
-        # ★7/★8: 円弧補正と速度スプレイを最終変位に合成する。
+        # Combine arc correction and speed-based splay in the final displacement.
         self.assertIn("const edgeShiftX =", warp_body)
         self.assertIn("const motionDX =", warp_body)
         self.assertIn("const arcLift = clamp((motionDX * motionDX) / (2 * swingLen), 0, 30) * activeMask", warp_body)
@@ -1108,7 +1109,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn("p.x += motionDX + splayX", warp_body)
         self.assertIn("p.y += motionDY - arcLift + splayY", warp_body)
 
-        # 推奨デフォルト: demo-avatar と新規/基準値は 40、他デモの差分は維持する。
+        # Use 40 for the first demo, new characters, and their baseline; keep the other demos' settings.
         self.assertIn("hairSpring: 40", app)
         expected = {
             "assets/demo-avatar/default-settings.json": 40,
@@ -1123,9 +1124,9 @@ class ProjectStaticTests(unittest.TestCase):
     def test_item_layer_deform_follow_is_opt_in(self) -> None:
         app = self.read_text("app.js")
         html = self.read_text("index.html")
-        self.assertIn('faceBack: { label: "顔の後ろ・後ろ髪の前", anchor: "character", deformFollow: "backHair" }', app)
-        self.assertIn('faceFront: { label: "顔の前・前髪の下", anchor: "character", rigidFollow: "face" }', app)
-        self.assertIn('frontHairFront: { label: "前髪の前", anchor: "character", rigidFollow: "frontHair" }', app)
+        self.assertIn('faceBack: { label: "Behind face, over back hair", anchor: "character", deformFollow: "backHair" }', app)
+        self.assertIn('faceFront: { label: "Over face, under front hair", anchor: "character", rigidFollow: "face" }', app)
+        self.assertIn('frontHairFront: { label: "Over front hair", anchor: "character", rigidFollow: "frontHair" }', app)
         self.assertIn("deformFollowEnabled: false", app)
         self.assertIn('id="itemDeformFollowEnabled"', html)
         self.assertIn("deformFollowEnabled: Boolean(layer.deformFollowEnabled)", app)
@@ -1144,7 +1145,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn('return { warpFn: (x, y) => hairWarpPoint(x, y, "back"), cols: 14, rows: 10 }', app)
         self.assertIn("drawItemLayers(ctx, slotKey)", app)
         self.assertIn("const hadDeformFollow = Boolean(layer.deformFollowEnabled)", app)
-        self.assertIn("変形連動をOFFにしました", app)
+        self.assertIn("This layer position does not support face or hair deformation. Deformation linking was turned off.", app)
         self.assertNotIn("function itemSlotFollowSpec(slotKey)", app)
         self.assertNotIn("function drawWarpedItemLayers(", app)
         self.assertNotIn("itemLayerRenderCanvases", app)
@@ -1155,7 +1156,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn("followStrength: 100", app)
         self.assertIn("followStrength: { min: 0, max: 200 }", app)
         self.assertIn('id="itemFollowStrength"', html)
-        self.assertIn("顔・髪への追従度", html)
+        self.assertIn("Face and hair tracking strength", html)
         self.assertIn("followStrength: layer.followStrength", app)
         self.assertIn("function itemLayerSupportsRigidFollow(layer)", app)
         self.assertIn('return slot.anchor === "character" && Boolean(slot.rigidFollow)', app)
@@ -1178,7 +1179,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn("const ITEM_TRIM_ALPHA_THRESHOLD = 1", app)
         self.assertIn("const ITEM_INITIAL_MAX_WIDTH_RATIO = 0.82", app)
         self.assertIn("const ITEM_INITIAL_MAX_HEIGHT_RATIO = 0.82", app)
-        self.assertIn("function trimTransparentItemImage(image, src, name = \"PNGアイテム\")", app)
+        self.assertIn('function trimTransparentItemImage(image, src, name = "PNG item")', app)
         self.assertIn('canvas.getContext("2d", { willReadFrequently: true })', app)
         self.assertIn("ctx.getImageData(0, 0, width, height).data", app)
         self.assertIn("if (alpha <= ITEM_TRIM_ALPHA_THRESHOLD) continue", app)
@@ -1190,21 +1191,21 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn("const maxH = CROP.h * ITEM_INITIAL_MAX_HEIGHT_RATIO", app)
         self.assertIn("return Math.round(clamp(fit * ITEM_LAYER_DEFAULTS.scale, ITEM_LAYER_LIMITS.scale.min, ITEM_LAYER_DEFAULTS.scale))", app)
         self.assertIn("layer.scale = initialItemScaleForImage(layer.image)", app)
-        self.assertIn("透明余白と初期サイズを自動調整しました", app)
+        self.assertIn("Transparent margins and initial size were adjusted automatically.", app)
         revive_body = self.js_function_body(app, "async function reviveItemLayer(")
         self.assertNotIn("trimTransparentItemImage", revive_body)
 
     def test_saved_items_and_obs_snapshots_stay_loadable(self) -> None:
         app = self.read_text("app.js")
-        # 描き直したアイテムが 3MB を越える時は、元の PNG を使う（書き出した .purupuru が読めなくなるため）。
+        # Keep the original PNG if trimming produces an item over 3 MB, so exports remain loadable.
         trim_body = self.js_function_body(app, "async function trimTransparentItemImage(")
         fits_check = "if (!trimmedItemFitsImportLimit(trimmedSrc)) return { image, src, trimmed: false };"
         self.assertIn(fits_check, trim_body)
         self.assertLess(trim_body.index(fits_check), trim_body.index("await loadItemImageFromSrc(trimmedSrc, name)"))
-        # 以前の版が書き出した大きめのアイテムも、パッケージから読める。
+        # Packages exported by older versions can still contain larger items.
         parse_body = self.js_function_body(app, "async function parsePuruPuruPackageBlob(")
         self.assertIn("validateItemImageU8(itemU8, itemPath, MAX_PACKAGE_ITEM_IMAGE_FILE_SIZE)", parse_body)
-        # OBS 側は 1 枚 12MB まで受け付け、編集画面は送る前に同じ決まりで確かめる。
+        # OBS accepts up to 12 MB per image, and the editor checks the same limit before sending.
         load_body = self.js_function_body(app, "async function loadObsSnapshotIfAvailable(")
         self.assertIn(
             "sanitizeImportedJsonValue(await response.json(), 0, null, MAX_OBS_SNAPSHOT_DATA_URL_SIZE)",
@@ -1217,7 +1218,7 @@ class ProjectStaticTests(unittest.TestCase):
         app = self.read_text("app.js")
         html = self.read_text("index.html")
         self.assertIn('id="hairVisible"', html)
-        self.assertIn("髪を表示", html)
+        self.assertIn("Show hair", html)
         self.assertIn('hair: ["hairVisible", "hairWarp", "hairSpring", "hairBundleStrength"]', app)
         self.assertIn("hairVisible: true", app)
         self.assertIn('hairVisible: document.querySelector("#hairVisible")', app)
@@ -1305,7 +1306,7 @@ class ProjectStaticTests(unittest.TestCase):
             'id="characterList"',
             'id="addCharacterFileInput"',
             'id="duplicateCharacterButton"',
-            "このキャラを置き換え",
+            "Replace this character",
         ]:
             self.assertIn(fragment, html)
 
@@ -1362,7 +1363,7 @@ class ProjectStaticTests(unittest.TestCase):
 
     def test_button_changes_mark_character_unsaved(self) -> None:
         app = self.read_text("app.js")
-        # キャラに保存される値を変えるボタンは、未保存の印を付けて自動保存を走らせる。
+        # Buttons that change saved character values must mark the character unsaved and trigger autosave.
         for expected in [
             'markActiveCharacterDirtyUnlessUnchanged(autoPlaceHighlightPoints(), "highlight-auto-place")',
             'markActiveCharacterDirtyUnlessUnchanged(autoDetectFaceDepthAnchors(), "face-depth-auto")',
@@ -1381,8 +1382,8 @@ class ProjectStaticTests(unittest.TestCase):
         restore_body = self.js_function_body(app, "function restoreAdjustSnapshot(")
         self.assertIn("return false;", restore_body)
         self.assertIn("return true;", restore_body)
-        # .purupuru のサムネイルは、読み込みの上限に収まる縮小版にする。
-        # ステージは、最初に待つ前に写し取る（待った後に撮ると、途中で切り替えた先のキャラが写る）。
+        # Keep .purupuru thumbnails within import limits and capture the stage
+        # before the first await so a character switch cannot change the thumbnail.
         package_body = self.js_function_body(app, "async function buildPuruPuruPackagePayload(")
         self.assertIn("captureCharacterThumbnailDataUrl()", package_body)
         self.assertLess(package_body.index("captureCharacterThumbnailDataUrl()"), package_body.index("await "))
@@ -1393,7 +1394,7 @@ class ProjectStaticTests(unittest.TestCase):
         app = self.read_text("app.js")
         html = self.read_text("index.html")
         server = self.read_text("scripts/run_local_server.py")
-        # 非表示の間は rAF が止まる。入力（向き・追従・声）と送信を描画から切り出し、Worker のタイマーで回す。
+        # rAF stops in hidden tabs. Use a worker timer for input and publishing independently of rendering.
         tick_body = self.js_function_body(app, "function tick(")
         self.assertIn("advanceInputFrame(timestamp, delta);", tick_body)
         self.assertNotIn("publishObsInput(", tick_body)
@@ -1401,17 +1402,17 @@ class ProjectStaticTests(unittest.TestCase):
         input_body = self.js_function_body(app, "function advanceInputFrame(")
         for fragment in ["updateIdleMotionTarget(timestamp)", "updateVoice(timestamp, delta)", "publishObsInput(timestamp)"]:
             self.assertIn(fragment, input_body)
-        # 表示の切り替わり・OBS 連携の切り替え・ページの終了と復帰で、止め忘れ・始め忘れがないこと。
+        # Start or stop the worker as needed on visibility, OBS, and page lifecycle changes.
         self.assertIn("syncHiddenInputPump();", self.js_function_body(app, "function resetFrameTimingOnResume("))
         self.assertIn("syncHiddenInputPump();", self.js_function_body(app, "function setObsPublishEnabled("))
         self.assertIn("syncHiddenInputPump();", self.js_function_body(app, "function restoreGlobalRuntimeSettings("))
         self.assertIn("syncHiddenInputPump();", self.js_function_body(app, "function restoreResourcesAfterPageShow("))
         self.assertIn("stopHiddenInputPump();", self.js_function_body(app, "function shutdownResources("))
-        # 顔の検出も rAF で回るため、1 回分を非表示の間に呼べるようにする。
+        # Face detection also relies on rAF, so expose a single detection step for hidden tabs.
         self.assertIn("detectStep();", self.js_function_body(app, "function detectLoop("))
         self.assertIn("detectOnce: detectStep,", app)
         self.assertIn("faceTracker?.detectOnce?.();", self.js_function_body(app, "function hiddenInputPumpTick("))
-        # Blob URL の Worker を使うため、CSP（ページとサーバーの両方）で blob: の Worker を許す。
+        # Both page and server CSP must allow the worker's blob: URL.
         meta_match = re.search(r'http-equiv="Content-Security-Policy"\s+content="([^"]+)"', html, re.S)
         self.assertIsNotNone(meta_match)
         self.assertEqual(self.csp_directive_map(meta_match.group(1))["worker-src"], "worker-src 'self' blob:")
@@ -1420,13 +1421,13 @@ class ProjectStaticTests(unittest.TestCase):
 
     def test_character_replace_and_export_wait_for_library(self) -> None:
         app = self.read_text("app.js")
-        # キャラ管理の準備が終わるまで（成功でも失敗でも、素材を読めなかった時も）置き換え・書き出しを断る。
+        # Block replacement and export until library setup settles, even if setup or asset loading fails.
         init_body = self.js_function_body(app, "async function initializeCharacterLibraryAfterAssetsReady(")
         self.assertIn("} finally {", init_body)
         self.assertIn("characterLibraryInitPending = false;", init_body[init_body.index("} finally {"):])
         startup = app[app.rindex("  loadAssets()"):]
         self.assertIn("characterLibraryInitPending = false;", startup[startup.index(".catch((error) => {"):])
-        # 置き換えのボタンは、確認を出す前に断る（読み込みの関数の中でも、もう一度確かめる）。
+        # The replace button checks before asking for confirmation, and the load function checks again.
         button_start = app.index('ui.loadPuruPuruButton?.addEventListener("click"')
         button_handler = app[button_start:app.index("loadAllSettings();", button_start)]
         self.assertLess(button_handler.index("characterRuntimeBusyReason()"), button_handler.index("window.confirm("))
@@ -1436,14 +1437,14 @@ class ProjectStaticTests(unittest.TestCase):
             "async function pushObsSnapshot(",
         ]:
             self.assertIn("characterRuntimeBusyReason()", self.js_function_body(app, signature), signature)
-        # 読み込みの間に来た自動保存は保存せずに戻るので、読み込みが終わったら（失敗でも）かけ直す。
+        # Autosave skips writes during loading, so reschedule it after loading finishes or fails.
         load_body = self.js_function_body(app, "async function loadPuruPuruPackageFromFile(")
         load_finally = load_body[load_body.index("} finally {"):]
         self.assertLess(
             load_finally.index("characterPackageLoadActive = false;"),
             load_finally.index('if (activeCharacterHasPendingSave()) scheduleActiveCharacterAutosave("purupuru-load-finished");'),
         )
-        # 切り替えは、今のキャラを保存できた時だけ進める。
+        # Switch only after successfully saving the current character.
         switch_body = self.js_function_body(app, "async function switchCharacterProfile(")
         self.assertIn("if (previousId && !saved) {", switch_body)
         self.assertLess(switch_body.index("if (previousId && !saved) {"), switch_body.index("applyCharacterProfileRecord(nextRecord"))
@@ -1503,8 +1504,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn(".drawing-expression-preview-list", css)
         self.assertIn(".drawing-image-list-button", css)
         self.assertIn("#drawingAvatarCanvasFrame[data-mode=\"pan\"]", css)
-        self.assertIn("作画領域は常に左カラム", css)
-        self.assertIn("overflow-x: auto;", css)
+        self.assertRegex(css, r"\.drawing-avatar-body \{\s*flex-direction: row;\s*overflow-x: auto;")
         self.assertIn("flex: 1 0 clamp(360px, calc(100vw - 360px), 640px);", css)
         self.assertIn('id="drawingAvatarImageFileInput" type="file" accept="image/png,.png" multiple', html)
 
@@ -1553,7 +1553,7 @@ class ProjectStaticTests(unittest.TestCase):
         validate_body = self.js_function_body(app, "function validateDrawingAvatarExpressionLayers(")
         self.assertIn('const DRAWING_AVATAR_REQUIRED_EXPRESSION_LAYER_KEYS = [\n    "faceBase",\n  ];', app)
         self.assertIn("if (!inkByKey[leftKey] || !inkByKey[rightKey]) continue;", validate_body)
-        self.assertNotIn("口パクを3段階で動かすため", validate_body)
+        self.assertIn("const missing = DRAWING_AVATAR_REQUIRED_EXPRESSION_LAYER_KEYS.filter((key) => !inkByKey[key])", validate_body)
 
         # Finishing must register a new character profile and hand off to the existing wizard.
         finish_body = self.js_function_body(app, "async function finishDrawingAvatarCreation(")
@@ -1639,7 +1639,7 @@ class ProjectStaticTests(unittest.TestCase):
                     self.assertRegex(increment_context, guarded_changed_pattern, relative)
 
     def test_drawing_brush_size_matches_slider_range(self) -> None:
-        # ショートカット [ ] や読み込みで、スライダー（min 2・max 160）の外へ出さない（数字だけが 400px になっていた）。
+        # Shortcuts [ and ] and project loading must respect the slider range (2–160 px).
         app = self.read_text("app.js")
         standalone = self.read_text("standalone_drawing_avatar_export/standalone-drawing-avatar.js")
         self.assertIn('<input id="drawingAvatarBrushSize" type="range" min="2" max="160"', self.read_text("index.html"))
@@ -1657,6 +1657,9 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertNotIn("Math.min(400", standalone)
 
     def test_standalone_drawing_avatar_import_limits_and_url_cleanup_are_wired(self) -> None:
+        html = self.read_text("standalone_drawing_avatar_export/standalone-drawing-avatar.html")
+        self.assertIn('<html lang="en">', html)
+        self.assertIn("<title>Standalone drawing avatar</title>", html)
         standalone = self.read_text("standalone_drawing_avatar_export/standalone-drawing-avatar.js")
         self.assertIn("const MAX_PROJECT_LAYERS = FIXED.length + MAX_ITEMS", standalone)
         self.assertIn("const MAX_IMPORTED_IMAGES_PER_LAYER = 16", standalone)
@@ -1680,6 +1683,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn("revokeOutputObjectUrls()", show_outputs_body)
         self.assertIn("outputObjectUrls = outs.map((o) => o.url)", show_outputs_body)
         restore_body = self.js_function_body(standalone, "async function restore(")
+        self.assertIn('throw new Error("Invalid project JSON format.");', restore_body)
         self.assertIn("revokeOutputObjectUrls()", restore_body)
         self.assertIn("const limitError = projectImageLimitError(project);", restore_body)
         down_body = self.js_function_body(standalone, "function down(")
@@ -1712,9 +1716,9 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn('<span id="characterWizardStepText" class="character-wizard-step">1 / 11</span>', html)
 
         for key, group, title in [
-            ("hairFront", "front", "前髪の髪束ラインを確認"),
-            ("hairSide", "side", "横髪の髪束ラインを確認"),
-            ("hairBack", "back", "後ろ髪の髪束ラインを確認"),
+            ("hairFront", "front", "Check the front hair guides"),
+            ("hairSide", "side", "Check the side hair guides"),
+            ("hairBack", "back", "Check the back hair guides"),
         ]:
             self.assertIn(f"{key}: {{", app)
             self.assertIn(f'title: "{title}"', app)
@@ -1789,7 +1793,7 @@ class ProjectStaticTests(unittest.TestCase):
             self.assertNotIn('stepKey === "hairBundles"', body)
         ui_body = self.js_function_body(app, "function updateCharacterWizardUi(")
         self.assertIn("const currentPoint = draftPoint ? null : characterWizardCurrentPointForStep(stepKey);", ui_body)
-        self.assertIn("変更しないなら", ui_body)
+        self.assertIn("Select “Use this point” to keep it, or click the canvas to change it.", ui_body)
         self.assertIn("const existingPoint = characterWizardCurrentPointForStep(stepKey);", complete_body)
         self.assertIn("setCharacterWizardPointForStep(existingPoint, stepKey);", complete_body)
         self.assertIn("const currentStepFallbackPoint = stepKey !== \"finish\" && !characterWizardPointForStep(stepKey)", draw_body)
@@ -1831,7 +1835,7 @@ class ProjectStaticTests(unittest.TestCase):
 
     def test_eye_auto_placement_estimates_from_expression_images(self) -> None:
         app = self.read_text("app.js")
-        # 瞳の「自動でおまかせ」は、目を開けた画像と閉じた画像の違いから推定し、できない時だけ仮の位置に置く。
+        # Eye auto-placement compares open- and closed-eye images and falls back only if estimation fails.
         auto_body = self.js_function_body(app, "function autoDetectEyeCenters(")
         self.assertIn(
             "estimateEyeCentersFromExpressionImages(images.eyesOpenMouthClosed, images.eyesClosedMouthClosed)",
@@ -1839,14 +1843,15 @@ class ProjectStaticTests(unittest.TestCase):
         )
         self.assertIn("fallbackEyeCentersForAvatar()", auto_body)
         self.assertNotIn("cloneEyeCenters(DEFAULT_EYE_CENTERS)", auto_body)
-        # まぶた・まつ毛の分の補正（同梱の 3 キャラで、保存済みの瞳位置との差が目の間隔の 1 割未満になる値）。
+        # Correct for eyelids and lashes. For all three bundled characters, the estimate
+        # differs from the saved position by less than 10% of the distance between the eyes.
         self.assertIn("const EYE_ESTIMATE_DOWN_SHIFT = 0.08;", app)
         self.assertIn("const EYE_ESTIMATE_INWARD_SHIFT = 0.04;", app)
-        # 仮の位置は、1024×1536 では以前と同じ・ほかの大きさは比で置く。
+        # Preserve the original fallback at 1024×1536 and scale it for other canvas sizes.
         fallback_body = self.js_function_body(app, "function fallbackEyeCentersForAvatar(")
         self.assertIn("CROP.w / DEFAULT_AVATAR_IMAGE_SIZE.w", fallback_body)
         self.assertIn("CROP.h / DEFAULT_AVATAR_IMAGE_SIZE.h", fallback_body)
-        # 画像を読む所で失敗しても（キャンバスが使えない等）、推定しないだけにする。
+        # If the image cannot be read (for example, the canvas is unavailable), skip the estimate.
         estimate_body = self.js_function_body(app, "function estimateEyeCentersFromExpressionImages(")
         self.assertIn("catch (error)", estimate_body)
         self.assertIn("return null;", estimate_body)
@@ -1990,7 +1995,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn('"purupuru-section-v1"', app)
         self.assertIn('"purupuru-workspace-v1"', app)
         self.assertIn('"purupuru-adjust-category-v1"', app)
-        # 旧2階層タブからの移行読取分岐が残っていること。
+        # Keep reading settings from the old two-level tabs during migration.
         self.assertIn("WORKSPACE_STORAGE_KEY", app)
         self.assertIn("ADJUST_CATEGORY_STORAGE_KEY", app)
         self.assertIn('legacyWorkspace === "adjust"', app)
@@ -2048,7 +2053,7 @@ class ProjectStaticTests(unittest.TestCase):
         ]:
             self.assertIn(fragment, live_bar_html)
 
-        # ライブバーは control-card の外(body直下)に独立配置されていること。
+        # Keep the live bar outside the control card, directly under the body.
         self.assertNotIn('<div class="control-sticky-area">', html)
         self.assertLess(html.index('id="liveBar"'), html.index('class="control-card"'))
 
@@ -2058,7 +2063,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertIn(".chip-divider", css)
         self.assertIn('.chip[aria-pressed="true"]', css)
 
-        # チップのラベルは .chip-label 経由で書き換える(SVGアイコンを壊さないため)。
+        # Update chip labels through .chip-label to preserve their SVG icons.
         self.assertIn("function setButtonLabel(button, text)", app)
         for button_id in [
             "micButton",
@@ -2071,19 +2076,15 @@ class ProjectStaticTests(unittest.TestCase):
             self.assertNotIn(f"ui.{button_id}.textContent =", app)
 
     def test_all_app_js_id_selectors_exist_in_html(self) -> None:
-        """app.js が querySelector(All)("#xxx") で参照する全IDリテラルが、
-        index.html に id="xxx" として実在することを悉皆チェックする。
+        """Check that every literal ID selected by app.js appears in index.html.
 
-        対象外（意図的に除外）:
-        - `#startupError` : 起動時エラー表示のために app.js が
-          document.createElement 等で動的生成するIDで、index.html には
-          最初から存在しない。
-        - bindRangePreviewControl などが使うテンプレートリテラルの
-          `` `#${id}` `` 形式の動的セレクタ。下の正規表現は "#xxx" /
-          '#xxx' というリテラル文字列だけにマッチするため、これらは
-          そもそも抽出対象に含まれない（別途 grep で確認済み）。
+        The startupError element is created by app.js only on startup failure.
+        Template selectors such as `#${id}` in bindRangePreviewControl are
+        outside the scope of the regex, which matches quoted literal IDs.
         """
         html = self.read_text("index.html")
+        self.assertIn('<html lang="en">', html)
+        self.assertIn("<title>PuruPuru PNGTuber</title>", html)
         app = self.read_text("app.js")
 
         KNOWN_DYNAMIC_IDS = {"startupError"}
@@ -2093,7 +2094,7 @@ class ProjectStaticTests(unittest.TestCase):
         )
         self.assertTrue(
             referenced_ids,
-            "querySelector(\"#...\") のIDリテラルが app.js から1件も抽出できませんでした。",
+            "No literal ID selectors were found in app.js.",
         )
 
         html_ids = set(re.findall(r'\bid="([^"]+)"', html))
@@ -2105,7 +2106,7 @@ class ProjectStaticTests(unittest.TestCase):
         self.assertEqual(
             missing,
             [],
-            f"app.js が参照するIDが index.html に存在しません: {missing}",
+            f"IDs referenced by app.js are missing from index.html: {missing}",
         )
 
 

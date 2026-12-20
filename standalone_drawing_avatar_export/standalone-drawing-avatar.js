@@ -6,7 +6,7 @@
   const H = 1536;
   const MAX_ITEMS = 8;
   const MAX_IMPORTED_IMAGES_PER_LAYER = 16;
-  // ブラシの太さは、スライダー（brushSize: min 2・max 160）と同じ範囲にする（[ ] で 400 まで太くできていた）。
+  // Keep keyboard shortcuts within the brush size slider's 2–160 range; they previously reached 400.
   const BRUSH_SIZE_MIN = 2;
   const BRUSH_SIZE_MAX = 160;
   const MAX_HISTORY = 30;
@@ -14,8 +14,8 @@
   const ONION = 0.35;
   const TOL = 12;
   const MAX_PNG_FILE_SIZE = 3 * 1024 * 1024;
-  // 保存の前にも同じ上限で確かめる（保存できたのに読めないファイルを作らない）。
-  // 以前は保存の側に検査が無く、16MB を超えるプロジェクトも保存できていたので、読み込みの上限を広げて開けるようにした。
+  // Check the same size limit on save so newly saved projects can be reopened.
+  // The load limit was raised to open projects larger than 16 MB saved before this check.
   const MAX_PROJECT_FILE_SIZE = 64 * 1024 * 1024;
   const MAX_PROJECT_DATA_URL_SIZE = 32 * 1024 * 1024;
   const MAX_IMAGE_EDGE = 4096;
@@ -30,35 +30,35 @@
   const MAX_PROJECT_NODE_COUNT = 50000;
   const DEFAULT_MUTED = new Set(["eyesClosed", "mouthHalf", "mouthOpen"]);
   const FIXED = [
-    ["faceBase", "顔ベース"],
-    ["eyesOpen", "目・開け"],
-    ["eyesClosed", "目・閉じ"],
-    ["mouthClosed", "口・閉じ"],
-    ["mouthHalf", "口・中間"],
-    ["mouthOpen", "口・開け"],
-    ["frontHair", "前髪"],
-    ["backHair", "後ろ髪"],
+    ["faceBase", "Face base"],
+    ["eyesOpen", "Eyes open"],
+    ["eyesClosed", "Eyes closed"],
+    ["mouthClosed", "Mouth closed"],
+    ["mouthHalf", "Mouth half open"],
+    ["mouthOpen", "Mouth open"],
+    ["frontHair", "Front hair"],
+    ["backHair", "Back hair"],
   ];
   const MAX_PROJECT_LAYERS = FIXED.length + MAX_ITEMS;
-  // 取り込みは 1 レイヤー 16 枚まで。読み込みは、取り込みに枚数の確認が無かった頃に保存したファイル
-  // （1 レイヤーに 17 枚以上）も開けるよう 1 レイヤー 64 枚まで受け付け、全体の枚数は従来と同じ上限に抑える。
+  // Import up to 16 images per layer. Loading accepts up to 64 per layer for projects
+  // saved before the import limit, without raising the total image limit.
   const MAX_LOADABLE_IMAGES_PER_LAYER = 64;
   const MAX_LOADABLE_IMAGES_TOTAL = MAX_PROJECT_LAYERS * MAX_IMPORTED_IMAGES_PER_LAYER;
   const EYE_KEYS = ["eyesOpen", "eyesClosed"];
   const MOUTH_KEYS = ["mouthClosed", "mouthHalf", "mouthOpen"];
   const LAYER_GROUPS = [
-    ["ベース", ["faceBase"]],
-    ["目（差分）", EYE_KEYS],
-    ["口（差分）", MOUTH_KEYS],
-    ["髪", ["frontHair", "backHair"]],
+    ["Base", ["faceBase"]],
+    ["Eyes", EYE_KEYS],
+    ["Mouth", MOUTH_KEYS],
+    ["Hair", ["frontHair", "backHair"]],
   ];
   const EXPRESSIONS = [
-    { eyes: "eyesOpen", mouth: "mouthClosed", label: "目開・口閉" },
-    { eyes: "eyesOpen", mouth: "mouthHalf", label: "目開・口中" },
-    { eyes: "eyesOpen", mouth: "mouthOpen", label: "目開・口開" },
-    { eyes: "eyesClosed", mouth: "mouthClosed", label: "目閉・口閉" },
-    { eyes: "eyesClosed", mouth: "mouthHalf", label: "目閉・口中" },
-    { eyes: "eyesClosed", mouth: "mouthOpen", label: "目閉・口開" },
+    { eyes: "eyesOpen", mouth: "mouthClosed", label: "Eyes open, mouth closed" },
+    { eyes: "eyesOpen", mouth: "mouthHalf", label: "Eyes open, mouth half open" },
+    { eyes: "eyesOpen", mouth: "mouthOpen", label: "Eyes open, mouth open" },
+    { eyes: "eyesClosed", mouth: "mouthClosed", label: "Eyes closed, mouth closed" },
+    { eyes: "eyesClosed", mouth: "mouthHalf", label: "Eyes closed, mouth half open" },
+    { eyes: "eyesClosed", mouth: "mouthOpen", label: "Eyes closed, mouth open" },
   ];
   const COMBOS = [
     ["eyes-open-mouth-closed", ["eyesOpen", "eyesClosed"], ["mouthClosed", "mouthHalf", "mouthOpen"]],
@@ -120,18 +120,18 @@
   }
   function validatePngDataUrl(src, name = "PNG", maxLength = MAX_PROJECT_DATA_URL_SIZE) {
     const raw = String(src || "").trim();
-    if (raw.length > maxLength) throw new Error(`${name} の画像データが大きすぎます。`);
+    if (raw.length > maxLength) throw new Error(`Image data is too large: ${name}.`);
     const match = raw.match(/^data:image\/png(?:;[^,]*)?;base64,(.*)$/i);
-    if (!match) throw new Error(`${name} はPNG画像データではありません。`);
+    if (!match) throw new Error(`Not PNG image data: ${name}.`);
     const normalized = `${PNG_DATA_URL_PREFIX}${match[1].replace(/\s/g, "")}`;
     if (normalized.length > maxLength || !normalized.slice(PNG_DATA_URL_PREFIX.length).startsWith(PNG_BASE64_SIGNATURE)) {
-      throw new Error(`${name} はPNG画像データではありません。`);
+      throw new Error(`Not PNG image data: ${name}.`);
     }
     return normalized;
   }
   function requireCanvasContext(canvas, options) {
     const cx = canvas?.getContext?.("2d", options);
-    if (!cx) throw new Error("Canvasを初期化できませんでした。");
+    if (!cx) throw new Error("Could not initialize the canvas.");
     return cx;
   }
   function safeFilenamePart(value, fallback = "layer") {
@@ -141,7 +141,7 @@
     const w = im?.naturalWidth || im?.width || 0;
     const h = im?.naturalHeight || im?.height || 0;
     if (w <= 0 || h <= 0 || w > MAX_IMAGE_EDGE || h > MAX_IMAGE_EDGE || w * h > MAX_IMAGE_PIXELS) {
-      throw new Error(`${name} の画像サイズが大きすぎます。`);
+      throw new Error(`Image dimensions are too large: ${name}.`);
     }
   }
   function rgb(color) {
@@ -353,11 +353,11 @@
       b.className = "exp";
       b.type = "button";
       b.setAttribute("aria-pressed", "false");
-      b.title = `${def.label} をキャンバスに表示`;
+      b.title = `Show on canvas: ${def.label}`;
       const c = document.createElement("canvas");
       c.width = 216; c.height = 324;
       c.setAttribute("role", "img");
-      c.setAttribute("aria-label", `${def.label} のプレビュー`);
+      c.setAttribute("aria-label", `Preview: ${def.label}`);
       const span = document.createElement("span");
       span.textContent = def.label;
       b.append(c, span);
@@ -372,7 +372,7 @@
     for (const k of EYE_KEYS) { const l = fixed(k); if (l) l.muted = k !== eyes; }
     for (const k of MOUTH_KEYS) { const l = fixed(k); if (l) l.muted = k !== mouth; }
     const label = EXPRESSIONS.find((e) => e.eyes === eyes && e.mouth === mouth)?.label || "";
-    if (label) say(`${label} を表示中です。`);
+    if (label) say(`Showing: ${label}.`);
     update();
   }
   function renderExpressions() {
@@ -410,7 +410,7 @@
       b.dataset.color = c;
       b.style.setProperty("--swatch-color", c);
       b.setAttribute("aria-pressed", String(i === app.swatchIndex));
-      b.setAttribute("aria-label", `色スウォッチ ${i + 1}: ${c}`);
+      b.setAttribute("aria-label", `Color swatch ${i + 1}: ${c}`);
     });
   }
   function syncPngControls() {
@@ -421,12 +421,12 @@
     for (const [index, entry] of list.entries()) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = `${index + 1}. ${entry.name || "読み込みPNG"}`;
-      button.title = `${entry.name || "読み込みPNG"} を選択`;
+      button.textContent = `${index + 1}. ${entry.name || "Imported PNG"}`;
+      button.title = `Select ${entry.name || "Imported PNG"}`;
       button.setAttribute("aria-pressed", String(entry.id === l.activeImportedId));
       button.onclick = () => {
         if (!setActiveImported(l, entry.id)) return;
-        say(`${l.label} のPNG「${entry.name || "読み込みPNG"}」を選択しました。`);
+        say(`Selected "${entry.name || "Imported PNG"}" on ${l.label}.`);
         update({ list: false });
       };
       ui.pngList.append(button);
@@ -435,7 +435,7 @@
     ui.pngControls.hidden = !im;
     if (!im) return;
     const index = Math.max(0, list.findIndex((entry) => entry.id === im.id));
-    ui.pngReadout.textContent = `選択中: ${index + 1}/${list.length} ${im.name || "読み込みPNG"}`;
+    ui.pngReadout.textContent = `Selected: ${index + 1}/${list.length} ${im.name || "Imported PNG"}`;
     ui.imgX.value = String(Math.round(im.x || 0)); setOutput(ui.imgX, `${Math.round(im.x || 0)}px`);
     ui.imgY.value = String(Math.round(im.y || 0)); setOutput(ui.imgY, `${Math.round(im.y || 0)}px`);
     ui.imgScale.value = String(Math.round(im.scale || 100)); setOutput(ui.imgScale, `${Math.round(im.scale || 100)}%`);
@@ -476,12 +476,12 @@
       const mute = document.createElement("button");
       mute.className = "button icon"; mute.type = "button"; mute.dataset.act = "mute";
       mute.textContent = l.muted ? "−" : "👁";
-      mute.title = l.muted ? "表示する" : "一時的に隠す（書き出しには含まれます）";
+      mute.title = l.muted ? "Show layer" : "Hide layer (still exported)";
       row.append(mute);
       if (l.kind === "item") {
         const del = document.createElement("button");
         del.className = "button icon danger"; del.type = "button"; del.dataset.act = "delete"; del.textContent = "×";
-        del.title = "このアイテムを削除";
+        del.title = "Delete this item";
         row.append(del);
       }
       ui.layers.append(row);
@@ -498,14 +498,14 @@
     }
     const items = app.layers.filter((l) => l.kind === "item");
     if (items.length) {
-      addLabel("アイテム");
+      addLabel("Items");
       for (const l of items) addRow(l);
     }
   }
   function badge(text) { const b = document.createElement("span"); b.className = "badge"; b.textContent = text; return b; }
   function update({ list = true } = {}) {
     const l = active();
-    ui.activeName.textContent = l?.label || "未選択";
+    ui.activeName.textContent = l?.label || "None selected";
     ui.undo.disabled = !app.undo.length;
     ui.redo.disabled = !app.redo.length;
     ui.addItem.disabled = app.layers.filter((x) => x.kind === "item").length >= MAX_ITEMS;
@@ -566,8 +566,8 @@
     }
     return false;
   }
-  function undoStep() { if (applyHistory(app.undo, app.redo)) say("1手戻しました。"); }
-  function redoStep() { if (applyHistory(app.redo, app.undo)) say("やり直しました。"); }
+  function undoStep() { if (applyHistory(app.undo, app.redo)) say("Undid the last change."); }
+  function redoStep() { if (applyHistory(app.redo, app.undo)) say("Redid the change."); }
 
   // ---- pointer mapping & drawing ----
   function point(e) {
@@ -706,18 +706,18 @@
     if (l.muted) ensureVisible(l);
     if (app.tool === "fill") {
       if (p.x < 0 || p.x >= W || p.y < 0 || p.y >= H) return;
-      // 変化を確定させてから undo に積む。先に push すると redo がクリアされ、
-      // 「同じ色で無変化」だった場合にやり直し履歴が失われてしまう。
+      // Record undo only after the fill changes the layer. Recording it first
+      // would clear redo history even when filling with the same color.
       const before = snapshot(l);
       if (!flood(l, p)) {
-        say("同じ色のため塗りつぶしませんでした。");
+        say("The area already has this color.");
       } else {
         app.undo.push({ id: l.id, image: before });
         if (app.undo.length > MAX_HISTORY) app.undo.shift();
         app.redo.length = 0;
         enforceHistoryBudget();
         dirty = true;
-        say(`${l.label} を塗りつぶしました。`);
+        say(`Filled ${l.label}.`);
       }
       update({ list: false });
       return;
@@ -786,7 +786,7 @@
     for (const key of ["faceBase", eyes, mouth]) { const l = fixed(key); if (l) drawLayer(ctx, l); }
     return canvas;
   }
-  function toBlob(c) { return new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("PNG変換に失敗しました。")), "image/png")); }
+  function toBlob(c) { return new Promise((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error("Could not convert the canvas to PNG.")), "image/png")); }
   async function output(c, name) { const blob = await toBlob(c); return { name, url: URL.createObjectURL(blob) }; }
   function revokeOutputObjectUrls() {
     for (const url of outputObjectUrls) URL.revokeObjectURL(url);
@@ -803,7 +803,7 @@
   async function buildOutputs() {
     const ink = Object.create(null);
     app.layers.filter((l) => l.kind === "fixed").forEach((l) => { ink[l.key] = hasInk(l); });
-    if (!ink.faceBase) throw new Error("顔ベースが未完成です。顔ベースに描くかPNGを読み込んでください。");
+    if (!ink.faceBase) throw new Error("The face base is empty. Draw on it or import a PNG.");
     const outs = [];
     for (const [name, eyesList, mouthList] of COMBOS) outs.push(await output(faceCanvas(pick(ink, eyesList), pick(ink, mouthList)), `${name}.png`));
     outs.push(await output(flatten(fixed("frontHair")), "front-hair.png"));
@@ -823,25 +823,25 @@
     revokeOutputObjectUrls();
     outputObjectUrls = outs.map((o) => o.url);
     ui.outputs.textContent = "";
-    const all = document.createElement("button"); all.className = "primary wide"; all.textContent = "生成PNGをすべて保存";
+    const all = document.createElement("button"); all.className = "primary wide"; all.textContent = "Download all PNGs";
     all.onclick = () => outs.forEach((o, i) => setTimeout(() => download(o.url, o.name), i * 180));
     ui.outputs.append(all);
     for (const o of outs) {
       const row = document.createElement("div"); row.className = "output";
       const img = document.createElement("img"); img.src = o.url;
       const name = document.createElement("span"); name.textContent = o.name;
-      const link = document.createElement("a"); link.href = o.url; link.download = o.name; link.textContent = "保存";
+      const link = document.createElement("a"); link.href = o.url; link.download = o.name; link.textContent = "Download";
       row.append(img, name, link); ui.outputs.append(row);
     }
   }
   async function finish() {
-    try { say("PNGを生成しています…"); const outs = await buildOutputs(); showOutputs(outs); say(`${outs.length}個のPNGを生成しました。`); }
-    catch (e) { console.warn(e); say(e instanceof Error ? e.message : "PNG生成に失敗しました。"); }
+    try { say("Generating PNGs…"); const outs = await buildOutputs(); showOutputs(outs); say(`Generated ${outs.length} PNGs.`); }
+    catch (e) { console.warn(e); say(e instanceof Error ? e.message : "Could not generate PNGs."); }
   }
 
   // ---- import / project ----
   function dataUrl(file) {
-    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || "")); r.onerror = () => rej(new Error("ファイルを読み込めませんでした。")); r.readAsDataURL(file); });
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || "")); r.onerror = () => rej(new Error("Could not read the file.")); r.readAsDataURL(file); });
   }
   function loadImage(src, name = "PNG") {
     return new Promise((res, rej) => {
@@ -853,7 +853,7 @@
         }
         im.decode().catch(() => {}).then(() => res(im));
       };
-      im.onerror = () => rej(new Error(`${name}を読み込めませんでした。`));
+      im.onerror = () => rej(new Error(`Could not load ${name}.`));
       im.src = src;
     });
   }
@@ -863,16 +863,16 @@
   }
   async function loadPng(file) {
     if (!file) return null;
-    if (!/\.png$/i.test(file.name || "") && file.type !== "image/png") throw new Error("PNG画像を選んでください。");
-    if (file.size > MAX_PNG_FILE_SIZE) throw new Error("PNG画像が大きすぎます。3MB以下のPNGを選んでください。");
-    const src = validatePngDataUrl(await dataUrl(file), file.name || "PNG画像");
+    if (!/\.png$/i.test(file.name || "") && file.type !== "image/png") throw new Error("Choose a PNG image.");
+    if (file.size > MAX_PNG_FILE_SIZE) throw new Error("The PNG is too large. Choose a PNG of 3 MB or less.");
+    const src = validatePngDataUrl(await dataUrl(file), file.name || "PNG image");
     const im = await loadImage(src, file.name);
-    assertImageSize(im, file.name || "PNG画像");
-    return { el: im, src, name: file.name || "読み込みPNG", x: 0, y: 0, scale: initialScale(im) };
+    assertImageSize(im, file.name || "PNG image");
+    return { el: im, src, name: file.name || "Imported PNG", x: 0, y: 0, scale: initialScale(im) };
   }
   function importedImageLimitMessage(currentCount, addCount) {
     if (currentCount + addCount <= MAX_IMPORTED_IMAGES_PER_LAYER) return "";
-    return `1レイヤーに読み込めるPNGは${MAX_IMPORTED_IMAGES_PER_LAYER}枚までです（このレイヤーは${currentCount}枚、選んだのは${addCount}枚）。`;
+    return `A layer can contain up to ${MAX_IMPORTED_IMAGES_PER_LAYER} PNGs (${currentCount} already in this layer, ${addCount} selected).`;
   }
   async function importPng(files) {
     const l = active();
@@ -891,9 +891,9 @@
         list.push(im);
         l.activeImportedId = im.id;
       }
-      say(`${l.label} に${loaded.length === 1 ? "PNGを1枚" : `${loaded.length}枚のPNGを`}追加しました。`);
+      say(`Added ${loaded.length === 1 ? "1 PNG" : `${loaded.length} PNGs`} to ${l.label}.`);
       update();
-    } catch (e) { console.warn(e); say(e instanceof Error ? e.message : "PNG読み込みに失敗しました。"); }
+    } catch (e) { console.warn(e); say(e instanceof Error ? e.message : "Could not import PNGs."); }
     finally { ui.pngFile.value = ""; }
   }
   function removeImported() {
@@ -945,27 +945,27 @@
   function rawImportedImages(savedLayer) {
     return Array.isArray(savedLayer?.importedImages) ? savedLayer.importedImages : (savedLayer?.imported?.src ? [savedLayer.imported] : []);
   }
-  // 読み込みと保存の両方で使う。保存の前に同じ決まりで確かめ、読めないファイルを書き出さない。
+  // Apply the same layer and image limits on load and save so saved projects can be reopened.
   function projectImageLimitError(project) {
     const layers = Array.isArray(project?.layers) ? project.layers : [];
-    if (layers.length > MAX_PROJECT_LAYERS) return `プロジェクトのレイヤー数が多すぎます。最大${MAX_PROJECT_LAYERS}レイヤーまでです。`;
+    if (layers.length > MAX_PROJECT_LAYERS) return `The project contains too many layers. The limit is ${MAX_PROJECT_LAYERS}.`;
     let total = 0;
     for (const savedLayer of layers) {
       const count = rawImportedImages(savedLayer).length;
-      if (count > MAX_LOADABLE_IMAGES_PER_LAYER) return `1レイヤー内の読み込みPNGが多すぎます。最大${MAX_LOADABLE_IMAGES_PER_LAYER}枚までです。`;
+      if (count > MAX_LOADABLE_IMAGES_PER_LAYER) return `A layer contains too many imported PNGs. The limit is ${MAX_LOADABLE_IMAGES_PER_LAYER} per layer.`;
       total += count;
     }
-    if (total > MAX_LOADABLE_IMAGES_TOTAL) return `読み込みPNGが多すぎます。全体で最大${MAX_LOADABLE_IMAGES_TOTAL}枚までです。`;
+    if (total > MAX_LOADABLE_IMAGES_TOTAL) return `The project contains too many imported PNGs. The total limit is ${MAX_LOADABLE_IMAGES_TOTAL}.`;
     return "";
   }
   async function restore(project) {
-    if (!project || project.format !== "standalone-drawing-avatar-project" || !Array.isArray(project.layers)) throw new Error("プロジェクトJSON形式が違います。");
+    if (!project || project.format !== "standalone-drawing-avatar-project" || !Array.isArray(project.layers)) throw new Error("Invalid project JSON format.");
     const limitError = projectImageLimitError(project);
     if (limitError) throw new Error(limitError);
     const restored = [];
     for (const s of project.layers) {
       const def = s.kind === "fixed" ? FIXED.find(([key]) => key === s.key) : null;
-      const itemLabel = safeFilenamePart(s.label, `アイテム${restored.length + 1}`);
+      const itemLabel = safeFilenamePart(s.label, `Item ${restored.length + 1}`);
       const l = makeLayer({ id: Math.max(1, Math.round(s.id || restored.length + 1)), key: s.kind === "fixed" ? def?.[0] || s.key : null, label: s.kind === "fixed" ? def?.[1] || s.label : itemLabel, kind: s.kind === "fixed" ? "fixed" : "item", muted: Boolean(s.muted) });
       if (s.canvas) {
         const canvasSrc = validatePngDataUrl(s.canvas, l.label);
@@ -978,7 +978,7 @@
       let nextImportedId = 1;
       for (const raw of rawImages) {
         if (!raw?.src) continue;
-        const imageName = raw.name || "読み込みPNG";
+        const imageName = raw.name || "Imported PNG";
         const src = validatePngDataUrl(raw.src, imageName);
         const im = await loadImage(src, imageName);
         assertImageSize(im, imageName);
@@ -1010,23 +1010,23 @@
       color: hex(project.color) || "#3c3026", swatchIndex: Math.round(clamp(project.swatchIndex || 0, 0, 99)), onion: project.onion !== false };
     if (Array.isArray(project.swatches)) swatchButtons().forEach((b, i) => { const c = hex(project.swatches[i]); if (c) b.dataset.color = c; });
     revokeOutputObjectUrls();
-    ui.outputs.textContent = ""; say("プロジェクトを読み込みました。"); update();
+    ui.outputs.textContent = ""; say("Project loaded."); update();
   }
   function formatMegabytes(bytes) {
     return (bytes / (1024 * 1024)).toFixed(1);
   }
-  // 書き出す前に、読み込みと同じ決まり（枚数・文字列の長さ・要素数・ファイルの大きさ）で確かめる。
-  // 通らない時は書き出さず、未保存のまま（閉じる時の確認も残す）にする。
+  // Apply the load limits to image counts, string lengths, node counts, and file size before saving.
+  // If validation fails, keep the project unsaved and retain the warning on close.
   function projectSaveError(project, byteSize) {
     const limitError = projectImageLimitError(project);
     if (limitError) return limitError;
     try {
       sanitizeProjectJson(project);
     } catch (e) {
-      return e instanceof Error ? e.message : "プロジェクトJSONを確かめられませんでした。";
+      return e instanceof Error ? e.message : "Could not validate the project JSON.";
     }
     if (byteSize > MAX_PROJECT_FILE_SIZE) {
-      return `プロジェクトJSONが大きすぎます（${formatMegabytes(byteSize)}MB。上限は${formatMegabytes(MAX_PROJECT_FILE_SIZE)}MB）。読み込みPNGを減らしてください。`;
+      return `Project JSON is too large (${formatMegabytes(byteSize)} MB; limit: ${formatMegabytes(MAX_PROJECT_FILE_SIZE)} MB). Remove some imported PNGs.`;
     }
     return "";
   }
@@ -1035,36 +1035,36 @@
     const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
     const saveError = projectSaveError(project, blob.size);
     if (saveError) {
-      say(`保存できませんでした。${saveError}`);
+      say(`Could not save the project. ${saveError}`);
       return;
     }
     const url = URL.createObjectURL(blob); download(url, `drawing-avatar-project-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.json`);
     projectObjectUrls.push(url);
     requestAnimationFrame(() => revokeProjectObjectUrl(url));
-    dirty = false; say("プロジェクトJSONを書き出しました。");
+    dirty = false; say("Project JSON exported.");
   }
   function sanitizeProjectJson(value, depth = 0, budget = null) {
-    // 本体アプリの sanitizeImportedJsonValue と同様に、外部 JSON の危険キーを除去し
-    // プロトタイプ汚染を無効化する。null プロトタイプのオブジェクトへ own-property のみ移し替える。
+    // Like sanitizeImportedJsonValue in the main app, discard unsafe keys
+    // and copy only own properties to null-prototype objects to prevent prototype pollution.
     const counter = budget || { nodes: 0 };
     counter.nodes += 1;
-    if (counter.nodes > MAX_PROJECT_NODE_COUNT) throw new Error("プロジェクトJSONの要素数が多すぎます。");
-    if (depth > MAX_PROJECT_JSON_DEPTH) throw new Error("プロジェクトJSONの階層が深すぎます。");
-    // PNG の Data URL（描いたレイヤーと読み込んだ PNG）は、本体の sanitizeImportedJsonValue と同じく別の上限にする。
-    // 3MB 近い PNG は Data URL にすると 4,194,304 文字を少し超えるため、一律の上限では保存した物が読めなかった。
+    if (counter.nodes > MAX_PROJECT_NODE_COUNT) throw new Error("Project JSON contains too many elements.");
+    if (depth > MAX_PROJECT_JSON_DEPTH) throw new Error("Project JSON is nested too deeply.");
+    // Like the main app, use a separate limit for PNG data URLs from drawings and imports.
+    // At close to 3 MB these exceed 4,194,304 characters, so a single limit rejected some saved projects.
     const maxStringLength = (typeof value === "string" && value.startsWith(PNG_DATA_URL_PREFIX))
       ? MAX_PROJECT_DATA_URL_SIZE
       : MAX_PROJECT_STRING_LENGTH;
     if (typeof value === "string" && value.length > maxStringLength) {
-      throw new Error("プロジェクトJSON内の文字列が大きすぎます。");
+      throw new Error("Project JSON contains a string that is too long.");
     }
     if (Array.isArray(value)) {
-      if (value.length > MAX_PROJECT_ARRAY_LENGTH) throw new Error("プロジェクトJSONの配列が大きすぎます。");
+      if (value.length > MAX_PROJECT_ARRAY_LENGTH) throw new Error("Project JSON contains an array that is too large.");
       return value.map((item) => sanitizeProjectJson(item, depth + 1, counter));
     }
     if (value && typeof value === "object") {
       const keys = Object.keys(value);
-      if (keys.length > MAX_PROJECT_KEYS_PER_OBJECT) throw new Error("プロジェクトJSONの項目数が多すぎます。");
+      if (keys.length > MAX_PROJECT_KEYS_PER_OBJECT) throw new Error("Project JSON contains an object with too many properties.");
       const clean = Object.create(null);
       for (const key of keys) {
         if (FORBIDDEN_JSON_KEYS.has(key)) continue;
@@ -1078,19 +1078,19 @@
   async function loadProject(file) {
     if (!file) return;
     try {
-      if (file.size > MAX_PROJECT_FILE_SIZE) throw new Error(`プロジェクトJSONが大きすぎます（${formatMegabytes(file.size)}MB。上限は${formatMegabytes(MAX_PROJECT_FILE_SIZE)}MB）。`);
+      if (file.size > MAX_PROJECT_FILE_SIZE) throw new Error(`Project JSON is too large (${formatMegabytes(file.size)} MB; limit: ${formatMegabytes(MAX_PROJECT_FILE_SIZE)} MB).`);
       await restore(sanitizeProjectJson(JSON.parse(await file.text())));
       dirty = false;
     }
-    catch (e) { console.warn(e); say(e instanceof Error ? e.message : "プロジェクト読込に失敗しました。"); }
+    catch (e) { console.warn(e); say(e instanceof Error ? e.message : "Could not load the project."); }
     finally { ui.projectFile.value = ""; }
   }
 
   // ---- item layers ----
   function addItem() {
-    if (app.layers.filter((l) => l.kind === "item").length >= MAX_ITEMS) { say(`アイテムは最大${MAX_ITEMS}個です。`); return; }
+    if (app.layers.filter((l) => l.kind === "item").length >= MAX_ITEMS) { say(`You can add up to ${MAX_ITEMS} items.`); return; }
     app.itemCount += 1;
-    const l = makeLayer({ id: app.nextId++, key: null, label: `アイテム${app.itemCount}`, kind: "item" });
+    const l = makeLayer({ id: app.nextId++, key: null, label: `Item ${app.itemCount}`, kind: "item" });
     const i = app.layers.findIndex((x) => x.kind === "fixed" && x.key === "frontHair");
     i >= 0 ? app.layers.splice(i, 0, l) : app.layers.push(l);
     app.activeId = l.id; update();
@@ -1227,5 +1227,5 @@
   bind();
   resizeDisplay();
   update();
-  say("①顔ベース → ②目・口の差分 → ③髪の順に描くのがおすすめです。");
+  say("Draw the face base first, then the eye and mouth variants, then the hair.");
 })();

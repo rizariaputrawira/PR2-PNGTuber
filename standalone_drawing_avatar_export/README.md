@@ -1,47 +1,37 @@
-# お絵描きアバター単体版
+# Standalone drawing avatar
 
-`standalone-drawing-avatar.html` をブラウザで開くと、元アプリの「お絵描きで新キャラ作成」部分だけを単体で動かせます。
-ブラウザのセキュリティ設定で `file://` 直開き時にスクリプトやCSSがブロックされる場合は、任意のローカルHTTPサーバー配下で開いてください。
+Open `standalone-drawing-avatar.html` in a browser to use the drawing tools from PuruPuru PNGTuber without running the main app. If your browser blocks scripts or CSS when opened directly via `file://`, serve the files from any local HTTP server instead.
 
-## ファイル
+## Files
 
-- `standalone-drawing-avatar.html` : 起動用HTML
-- `standalone-drawing-avatar.css` : 画面デザイン
-- `standalone-drawing-avatar.js` : 描画・レイヤー・PNG出力処理
+- `standalone-drawing-avatar.html`: Page to open in your browser
+- `standalone-drawing-avatar.css`: Page styles
+- `standalone-drawing-avatar.js`: Drawing, layer management, and PNG export
 
-## 主な機能
+## Features
 
-- 顔ベース、目、口、前髪、後ろ髪、アイテムレイヤーへの描画
-- 後ろ髪を前髪の下に表示する合成順
-- ブラシ、塗りつぶし、消しゴム
-- ブラシ太さと柔らかさ
-- 手ぶれ補正（線を滑らかに）
-- ペンタブレットの筆圧で太さが変化（筆圧チェックON時）
-- ズーム＆パン
-  - ホイールでズーム、Space または中ボタンドラッグで画面移動
-  - ツールバーの −／＋／全体 ボタンでも操作可能
-- ブラシサイズのカーソルプレビュー（円表示）
-- 6表情のライブプレビュー（右パネル上部）
-  - クリックするとキャンバスの目・口がその組み合わせに切り替わる
-- レイヤー一覧のグループ表示（ベース／目／口／髪／アイテム）
-- 文字説明なしの色スウォッチ
-  - 色入力で選択中スウォッチ自体の色が変わります
-- 各レイヤーへのPNG読み込み（1枚3MBまで・1レイヤー16枚まで）
-- 読み込んだPNGの位置・大きさ調整
-- 完成PNG生成後もそのまま描き直し可能
-- プロジェクトJSONの保存・読み込み（64MBまで。保存の前に、読み込める大きさかを確かめます。超える時は保存せずに知らせ、未保存のままにします）
-- 元に戻す履歴は30回まで（描画キャンバスと読み込みPNGの状態が対象です。レイヤー選択や表示切替などのUI状態は対象外です。履歴の合計は96MBまでで、超えると古い物から消えるため、実際に戻せるのは十数回です）
+- Draw on the face base, eyes, mouth, front hair, back hair, and item layers. Back hair appears beneath front hair.
+- Use the Brush, Fill, and Eraser tools. Adjust brush size, softness, and stroke smoothing. Turn on **Pressure** to vary stroke width with a tablet pen.
+- Scroll to zoom, or drag with Space held down or with the middle mouse button to pan. Use **−**, **＋**, or **Fit** in the toolbar to adjust the view.
+- A circular cursor shows the current brush size.
+- Preview six expressions live at the top of the right panel. Click an expression to show its eyes and mouth on the drawing canvas.
+- The layer list groups layers under **Base**, **Eyes**, **Mouth**, **Hair**, and **Items**.
+- Color swatches show their colors without text. Changing the color replaces the selected swatch.
+- Import PNGs up to 3 MB each, with up to 16 images per layer. You can adjust the position and scale of each imported PNG.
+- Keep editing after generating the final PNGs.
+- Save and load project JSON files up to 64 MB. The editor checks that it can reopen the file before saving. If the file exceeds the limit, the editor warns you and leaves the project unsaved.
+- Undo history stores up to 30 changes to the drawing canvas and imported PNGs. It does not track interface changes such as layer selection or visibility. History is capped at 96 MB, so older steps are dropped first; in practice, expect to undo a dozen or so steps.
 
-## キーボードショートカット
+## Keyboard shortcuts
 
-- `B` ブラシ / `G` 塗りつぶし / `E` 消しゴム
-- `[` `]` ブラシ太さ
-- `Ctrl+Z` 元に戻す / `Ctrl+Y` やり直し
-- `+` `-` ズーム / `0` 全体表示 / `Space+ドラッグ` 画面移動
+- `B`: Brush / `G`: Fill / `E`: Eraser
+- `[` / `]`: Decrease or increase brush size
+- `Ctrl+Z`: Undo / `Ctrl+Y`: Redo
+- `+` / `-`: Zoom / `0`: Fit canvas / `Space` + drag: Pan
 
-## 書き出し
+## Export
 
-「完成PNGを生成」を押すと、以下を生成します。
+Select **Generate PNGs** to produce these files:
 
 - `eyes-open-mouth-closed.png`
 - `eyes-open-mouth-half.png`
@@ -53,7 +43,6 @@
 - `back-hair.png`
 - `item-*.png`
 
-## 注意
+## Compatibility
 
-この単体版は他PCで改造しやすいように、元アプリから独立したHTML/CSS/JSだけで構成しています。
-元アプリ本体への保存連携や.purupuru保存処理は含めていません。
+The standalone editor consists of independent HTML, CSS, and JavaScript files so you can modify it on another computer without the main app. It cannot save directly to PuruPuru PNGTuber or create `.purupuru` files.

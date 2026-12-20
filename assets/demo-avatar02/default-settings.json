@@ -1794,7 +1794,7 @@
   "activeItemLayerId": null,
   "itemLayers": [],
   "baselineSettings": {
-    "label": "手動保存した基準値",
+    "label": "Manually saved baseline",
     "createdAt": "2026-07-01T01:29:36.201Z",
     "state": {
       "angleStrength": 100,

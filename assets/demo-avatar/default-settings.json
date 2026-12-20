@@ -1829,7 +1829,7 @@
     }
   ],
   "baselineSettings": {
-    "label": "手動保存した基準値",
+    "label": "Manually saved baseline",
     "createdAt": "2026-07-01T10:50:44.568Z",
     "state": {
       "angleStrength": 100,

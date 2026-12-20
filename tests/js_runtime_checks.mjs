@@ -9,7 +9,7 @@ const standaloneSource = readFileSync(
   "utf8"
 );
 
-// openIndex の括弧に対応する閉じ括弧を探す（文字列・コメントの中は飛ばす）。
+// Find the closing bracket that matches openIndex, ignoring strings and comments.
 function findBlockEnd(text, openIndex, openChar = "{", closeChar = "}") {
   let depth = 0;
   let quote = null;
@@ -119,7 +119,7 @@ function findStatementEnd(text, startIndex) {
 function extractFunction(signature, text = source) {
   const start = text.indexOf(signature);
   if (start < 0) throw new Error(`Missing function: ${signature}`);
-  // 引数の分割代入（({ reason = "" } = {})）の { を本体と取り違えないよう、引数の ) の後から本体を探す。
+  // Start after the parameter list so a destructured parameter such as ({ reason = "" } = {}) isn't mistaken for the body.
   const paramsOpen = text.indexOf("(", start);
   const firstBrace = text.indexOf("{", start);
   const bodySearchFrom = paramsOpen >= 0 && paramsOpen < firstBrace ? findBlockEnd(text, paramsOpen, "(", ")") : start;
@@ -294,7 +294,7 @@ function minimalPackageBlob({ manifestPatch = {}, settingsPatch = {}, extraFiles
 assert.equal(assertSafePackagePath("settings.json"), "settings.json");
 assert.equal(assertSafePackagePath("avatar/body.png"), "avatar/body.png");
 for (const unsafe of ["../settings.json", "/absolute.png", "C:/temp/a.png", "avatar\\\\body.png", "avatar//body.png", "avatar/./body.png", ""]) {
-  expectThrow(() => assertSafePackagePath(unsafe), /不正/);
+  expectThrow(() => assertSafePackagePath(unsafe), /^Invalid package path:/);
 }
 
 const polluted = sanitizeImportedJsonValue(JSON.parse('{"safe":1,"__proto__":{"polluted":true},"nested":{"constructor":1},"arr":[{"prototype":2,"ok":3}]}'));
@@ -310,35 +310,37 @@ for (let i = 0; i < 40; i += 1) {
   cursor.next = {};
   cursor = cursor.next;
 }
-expectThrow(() => sanitizeImportedJsonValue(deep), /階層/);
-expectThrow(() => sanitizeImportedJsonValue(Array(MAX_JSON_ARRAY_LENGTH + 1).fill(0)), /配列/);
+expectThrow(() => sanitizeImportedJsonValue(deep), /^Settings file nesting is too deep\\.$/);
+expectThrow(() => sanitizeImportedJsonValue(Array(MAX_JSON_ARRAY_LENGTH + 1).fill(0)), /^Settings file contains an array that is too large\\.$/);
 const wide = {};
 for (let i = 0; i <= MAX_JSON_KEYS_PER_OBJECT; i += 1) {
   wide["k" + i] = i;
 }
-expectThrow(() => sanitizeImportedJsonValue(wide), /項目数/);
-expectThrow(() => sanitizeImportedJsonValue("x".repeat(MAX_JSON_STRING_LENGTH + 1)), /文字列/);
+expectThrow(() => sanitizeImportedJsonValue(wide), /^Settings file contains too many properties\\.$/);
+expectThrow(() => sanitizeImportedJsonValue("x".repeat(MAX_JSON_STRING_LENGTH + 1)), /^Settings file contains a string that is too large\\.$/);
 assert.equal(
   sanitizeImportedJsonValue(PNG_DATA_URL_PREFIX + "A".repeat(MAX_JSON_STRING_LENGTH + 1)).length,
   PNG_DATA_URL_PREFIX.length + MAX_JSON_STRING_LENGTH + 1
 );
-expectThrow(() => sanitizeImportedJsonValue(PNG_DATA_URL_PREFIX + "A".repeat(MAX_JSON_DATA_URL_STRING_LENGTH + 1)), /文字列/);
+expectThrow(() => sanitizeImportedJsonValue(PNG_DATA_URL_PREFIX + "A".repeat(MAX_JSON_DATA_URL_STRING_LENGTH + 1)), /^Settings file contains a string that is too large\\.$/);
 const manyNodes = Array.from({ length: MAX_JSON_ARRAY_LENGTH }, () => Array.from({ length: 26 }, () => 0));
-expectThrow(() => sanitizeImportedJsonValue(manyNodes), /要素数/);
-expectThrow(() => parseSettingsJson('{"x":1}'.padEnd(MAX_PURUPURU_SETTINGS_JSON_BYTES + 1, " ")), /大きすぎ/);
-expectThrow(() => parseSettingsJsonBytes(textToU8("{}".padEnd(MAX_PURUPURU_MANIFEST_JSON_BYTES + 1, " ")), "manifest.json", MAX_PURUPURU_MANIFEST_JSON_BYTES), /大きすぎ/);
+expectThrow(() => sanitizeImportedJsonValue(manyNodes), /^Settings file contains too many elements\\.$/);
+expectThrow(() => parseSettingsJson('{"x":1}'.padEnd(MAX_PURUPURU_SETTINGS_JSON_BYTES + 1, " ")), /^Settings JSON is too large\\.$/);
+expectThrow(() => parseSettingsJsonBytes(textToU8("{}".padEnd(MAX_PURUPURU_MANIFEST_JSON_BYTES + 1, " ")), "manifest.json", MAX_PURUPURU_MANIFEST_JSON_BYTES), /^manifest\\.json is too large\\.$/);
 
 const pngUrl = PNG_DATA_URL_PREFIX + PNG_BASE64_SIGNATURE + "AAAA";
+const invalidPngDataError = /^PNG is not PNG image data\\.$/;
 assert.equal(validatePngDataUrl(pngUrl, "PNG"), pngUrl);
-expectThrow(() => validatePngDataUrl("data:text/plain;base64,AAAA", "PNG"), /PNG/);
-expectThrow(() => validatePngDataUrl(PNG_DATA_URL_PREFIX + "AAAA", "PNG"), /PNG/);
-expectThrow(() => validatePngDataUrl(pngUrl, "PNG", 12), /大きすぎ/);
+expectThrow(() => validatePngDataUrl("data:text/plain;base64,AAAA", "PNG"), invalidPngDataError);
+expectThrow(() => validatePngDataUrl(PNG_DATA_URL_PREFIX + "AAAA", "PNG"), invalidPngDataError);
+expectThrow(() => validatePngDataUrl(pngUrl, "PNG", 12), /^PNG image data is too large\\.$/);
 assert.deepEqual(pngU8Dimensions(tinyPngBytes(320, 240), "PNG"), { w: 320, h: 240 });
 validateThumbnailU8(tinyPngBytes(320, 240), "thumbnail.png");
-expectThrow(() => validateThumbnailU8(tinyPngBytes(MAX_THUMBNAIL_EDGE + 1, 1), "thumbnail.png"), /寸法/);
-expectThrow(() => validateAvatarImageSize({ w: MAX_AVATAR_IMAGE_EDGE + 1, h: 1 }, "PNG"), /大きすぎ/);
-expectThrow(() => validateAvatarImageSize({ w: MAX_AVATAR_IMAGE_EDGE, h: MAX_AVATAR_IMAGE_EDGE + 1 }, "PNG"), /大きすぎ/);
-expectThrow(() => pngU8Dimensions(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), "PNG"), /PNG/);
+expectThrow(() => validateThumbnailU8(tinyPngBytes(MAX_THUMBNAIL_EDGE + 1, 1), "thumbnail.png"), /^thumbnail\\.png dimensions are too large\\. Use a PNG no larger than 1024px on either side\\.$/);
+const avatarSizeError = /^PNG image dimensions are too large\\. Choose a PNG no larger than 4096px on either side and 16777216 pixels in total\\.$/;
+expectThrow(() => validateAvatarImageSize({ w: MAX_AVATAR_IMAGE_EDGE + 1, h: 1 }, "PNG"), avatarSizeError);
+expectThrow(() => validateAvatarImageSize({ w: MAX_AVATAR_IMAGE_EDGE, h: MAX_AVATAR_IMAGE_EDGE + 1 }, "PNG"), avatarSizeError);
+expectThrow(() => pngU8Dimensions(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), "PNG"), /^PNG is not a PNG\\.$/);
 
 assert.equal(crc32(textToU8("123456789")), 0xcbf43926);
 
@@ -350,23 +352,23 @@ const crcZip = new Uint8Array(buildStoredZip({ "settings.json": textToU8('{"ok":
 const dataPos = indexOfBytes(crcZip, textToU8('{"ok":true}'));
 assert.ok(dataPos >= 0);
 crcZip[dataPos] ^= 1;
-await expectReject(() => unzipPuruPuruPackage(crcZip), /CRC/);
+await expectReject(() => unzipPuruPuruPackage(crcZip), /^ZIP entry CRC does not match: settings\\.json$/);
 
 const methodZip = new Uint8Array(buildStoredZip({ "settings.json": textToU8("{}") }));
 const methodEocdOffset = findZipEndOfCentralDirectory(methodZip);
 const methodCentralOffset = new DataView(methodZip.buffer, methodZip.byteOffset + methodEocdOffset, 22).getUint32(16, true);
 new DataView(methodZip.buffer, methodZip.byteOffset + methodCentralOffset, 46).setUint16(10, 8, true);
-await expectReject(() => unzipPuruPuruPackage(methodZip), /圧縮ZIP/);
+await expectReject(() => unzipPuruPuruPackage(methodZip), /^Compressed ZIP files are not supported\\./);
 
 const traversalZip = new Uint8Array(buildStoredZip({ "aa/settings.json": textToU8("{}") }));
 replaceAllBytes(traversalZip, textToU8("aa/settings.json"), textToU8("../settings.json"));
-await expectReject(() => unzipPuruPuruPackage(traversalZip), /不正/);
+await expectReject(() => unzipPuruPuruPackage(traversalZip), /^Invalid package path: \\.\\.\\/settings\\.json$/);
 
 const manyFiles = Object.create(null);
 for (let i = 0; i <= MAX_PURUPURU_ENTRY_COUNT; i += 1) {
   manyFiles["files/" + i + ".txt"] = textToU8(String(i));
 }
-await expectReject(() => unzipPuruPuruPackage(buildStoredZip(manyFiles)), /ファイル数/);
+await expectReject(() => unzipPuruPuruPackage(buildStoredZip(manyFiles)), /^\\.purupuru contains too many files\\.$/);
 
 const parsed = await parsePuruPuruPackageBlob(minimalPackageBlob());
 assert.equal(parsed.settingsPayload.avatarImageSize.width, 900);
@@ -386,13 +388,13 @@ assert.equal(cappedItems.settingsPayload.itemLayers.length, MAX_ITEM_LAYER_COUNT
 assert.equal(cappedItems.hydratedSettingsPayload.itemLayers.length, MAX_ITEM_LAYER_COUNT);
 assert.equal(Object.keys(cappedItems.itemImageBlobs).length, MAX_ITEM_LAYER_COUNT);
 
-// 以前の版が書き出した、3MB を越えるアイテム（透明な余白を切って描き直した物）も読める。12MB を越える物は断る。
+// Read items over 3 MB from older exports that redrew them without transparent padding, but reject items over 12 MB.
 function pngOfSize(byteLength) {
   const u8 = new Uint8Array(byteLength);
   u8.set(tinyPngBytes(32, 32), 0);
   return u8;
 }
-expectThrow(() => validateItemImageU8(pngOfSize(MAX_ITEM_IMAGE_FILE_SIZE + 1), "item.png"), /3MB以下/);
+expectThrow(() => validateItemImageU8(pngOfSize(MAX_ITEM_IMAGE_FILE_SIZE + 1), "item.png"), /^item\\.png file is too large\\. Use a PNG no larger than 3 MB\\.$/);
 validateItemImageU8(pngOfSize(MAX_ITEM_IMAGE_FILE_SIZE + 1), "item.png", MAX_PACKAGE_ITEM_IMAGE_FILE_SIZE);
 const largeItem = await parsePuruPuruPackageBlob(minimalPackageBlob({
   settingsPatch: { itemLayers: [{ id: 1, name: "large.png", file: "items/large.png" }] },
@@ -402,34 +404,34 @@ assert.equal(Object.keys(largeItem.itemImageBlobs).length, 1);
 await expectReject(() => parsePuruPuruPackageBlob(minimalPackageBlob({
   settingsPatch: { itemLayers: [{ id: 1, name: "huge.png", file: "items/huge.png" }] },
   extraFiles: { "items/huge.png": pngOfSize(MAX_PACKAGE_ITEM_IMAGE_FILE_SIZE + 1) },
-})), /12MB以下/);
+})), /^items\\/huge\\.png file is too large\\. Use a PNG no larger than 12 MB\\.$/);
 
-// 透明な余白を切って描き直した PNG が 3MB を越える時は、元の PNG を使う。
-// 大きさは、Data URL を戻さずに base64 の長さから出す（余りの = の数が違っても、ちょうどのバイト数になること）。
+// Keep the original PNG if redrawing it without transparent padding would exceed 3 MB.
+// Calculate the exact byte count from the base64 length and padding without decoding the Data URL.
 for (const byteLength of [24, 25, 26, 27, 1000, MAX_ITEM_IMAGE_FILE_SIZE - 1, MAX_ITEM_IMAGE_FILE_SIZE]) {
   assert.equal(pngDataUrlByteLength(u8ToPngDataUrl(pngOfSize(byteLength))), byteLength);
 }
 assert.equal(trimmedItemFitsImportLimit(u8ToPngDataUrl(pngOfSize(MAX_ITEM_IMAGE_FILE_SIZE))), true);
 assert.equal(trimmedItemFitsImportLimit(u8ToPngDataUrl(pngOfSize(MAX_ITEM_IMAGE_FILE_SIZE + 1))), false);
 
-// OBS のスナップショット: アバター画像は 1 枚 12MB（Data URL）まで、アイテムはパッケージから読める大きさ（12MB の PNG）まで
-// 受け付け、編集画面は送る前に同じ決まりで確かめる。
+// OBS snapshots allow up to 12 MB per avatar image as a Data URL and up to a 12 MB PNG per item,
+// matching the package loader's item limit. The editor applies the same checks before sending.
 const largeAvatarUrl = PNG_DATA_URL_PREFIX + PNG_BASE64_SIGNATURE + "A".repeat(MAX_JSON_DATA_URL_STRING_LENGTH);
-expectThrow(() => sanitizeImportedJsonValue({ avatarImages: { a: largeAvatarUrl } }), /文字列が大きすぎ/);
+expectThrow(() => sanitizeImportedJsonValue({ avatarImages: { a: largeAvatarUrl } }), /^Settings file contains a string that is too large\\.$/);
 sanitizeImportedJsonValue({ avatarImages: { a: largeAvatarUrl } }, 0, null, MAX_OBS_SNAPSHOT_DATA_URL_SIZE);
 assertObsSnapshotLoadable({ type: "purupuru-obs-snapshot", avatarImages: { a: largeAvatarUrl } });
 const tooLargeAvatarUrl = PNG_DATA_URL_PREFIX + PNG_BASE64_SIGNATURE + "A".repeat(MAX_OBS_SNAPSHOT_AVATAR_IMAGE_DATA_URL_SIZE);
-expectThrow(() => assertObsSnapshotLoadable({ avatarImages: { a: tooLargeAvatarUrl } }), /アバター画像 a が大きすぎます/);
-// 9MB を越えるアイテム（Data URL で 12MB 超）も、アイテムの上限までは送れる。
+expectThrow(() => assertObsSnapshotLoadable({ avatarImages: { a: tooLargeAvatarUrl } }), /^Not sent because OBS cannot load this snapshot \\(Avatar image a is too large\\)\\./);
+// Items over 9 MB (over 12 MB as a Data URL) can still be sent up to the item limit.
 assert.equal(MAX_OBS_SNAPSHOT_ITEM_IMAGE_DATA_URL_SIZE, PNG_DATA_URL_PREFIX.length + Math.ceil(MAX_PACKAGE_ITEM_IMAGE_FILE_SIZE / 3) * 4);
 assertObsSnapshotLoadable({ settings: { itemLayers: [{ name: "big.png", src: tooLargeAvatarUrl }] } });
 sanitizeImportedJsonValue({ settings: { itemLayers: [{ src: tooLargeAvatarUrl }] } }, 0, null, MAX_OBS_SNAPSHOT_DATA_URL_SIZE);
 const tooLargeItemUrl = PNG_DATA_URL_PREFIX + PNG_BASE64_SIGNATURE + "A".repeat(MAX_OBS_SNAPSHOT_ITEM_IMAGE_DATA_URL_SIZE);
-expectThrow(() => assertObsSnapshotLoadable({ settings: { itemLayers: [{ name: "huge.png", src: tooLargeItemUrl }] } }), /OBS側で読み込めないため/);
+expectThrow(() => assertObsSnapshotLoadable({ settings: { itemLayers: [{ name: "huge.png", src: tooLargeItemUrl }] } }), /^Not sent because OBS cannot load this snapshot \\(Settings file contains a string that is too large\\)\\. Data URL limits are about 12 MB per avatar image and 16 MB per PNG item\\./);
 
-await expectReject(() => parsePuruPuruPackageBlob(minimalPackageBlob({ omitManifest: true })), /manifest/);
-await expectReject(() => parsePuruPuruPackageBlob(minimalPackageBlob({ omitSettings: true })), /settings/);
-await expectReject(() => parsePuruPuruPackageBlob(minimalPackageBlob({ manifestPatch: { settings: "../settings.json" } })), /不正/);
+await expectReject(() => parsePuruPuruPackageBlob(minimalPackageBlob({ omitManifest: true })), /^manifest\\.json is missing\\.$/);
+await expectReject(() => parsePuruPuruPackageBlob(minimalPackageBlob({ omitSettings: true })), /^settings\\.json is missing\\.$/);
+await expectReject(() => parsePuruPuruPackageBlob(minimalPackageBlob({ manifestPatch: { settings: "../settings.json" } })), /^Invalid package path: \\.\\.\\/settings\\.json$/);
 })();
 `;
 
@@ -444,8 +446,8 @@ await vm.runInNewContext(testProgram, {
   atob: (value) => Buffer.from(value, "base64").toString("binary"),
 });
 
-// キャラを取り違えて上書きしないこと（同梱キャラ2の自動登録・お絵描きの書き直し）。
-// IndexedDB と画面の処理は、ここで差し替えた小さな物で代用する。
+// Adding the bundled Character 2 or editing a drawing avatar must not overwrite the wrong character.
+// Use test doubles for IndexedDB and UI operations.
 const characterSafetyDefinitions = [
   extractConst("DEMO_AVATAR02_SOURCE_KIND"),
   extractConst("DEMO_AVATAR02_SETTINGS_URL"),
@@ -460,7 +462,7 @@ const characterSafetyDefinitions = [
 const characterSafetyProgram = `
 ${characterSafetyDefinitions}
 
-// IndexedDB が返すのと同じく、保存した物の写しを返す（この中の JSON で写すので、比べる時に型が合う）。
+// Return copies like IndexedDB does. Clone through JSON in this context so the types match in comparisons.
 function copyRecord(record) { return JSON.parse(JSON.stringify(record)); }
 
 const DEMO_AVATAR02_ASSETS = {};
@@ -468,7 +470,7 @@ let deletedAutoSourceKinds = new Set();
 let profilesById = new Map();
 let characterProfilesCache = [];
 let activeCharacterId = null;
-// 画面の種別（applyCharacterProfileRecord が記録の由来から設定する）。
+// The current character's source kind, set from the record by applyCharacterProfileRecord.
 let activeCharacterSourceKind = "";
 let characterSwitchFailureMessage = "";
 let liveSettingsOwner = null;
@@ -506,11 +508,11 @@ async function buildCharacterProfileRecordFromAssetMap(options) {
 async function getCharacterProfile(id) { return profilesById.has(id) ? copyRecord(profilesById.get(id)) : null; }
 async function putCharacterProfile(record) { events.push("put:" + record.id); profilesById.set(record.id, copyRecord(record)); }
 
-// 画面の状態（今のキャラの設定）を、liveSettingsOwner で表す。
+// Use liveSettingsOwner to track whose settings are currently on screen.
 async function switchCharacterProfile(nextId) {
   events.push("switch:" + nextId);
   if (switchShouldFail || !profilesById.has(nextId)) {
-    characterSwitchFailureMessage = "今のキャラの変更を保存できなかったため、切り替えを中止しました。";
+    characterSwitchFailureMessage = "Could not save changes to the current character. Canceled character switch.";
     return false;
   }
   events.push("flush:" + activeCharacterId);
@@ -547,33 +549,33 @@ async function buildDrawnAvatarImages() { return {}; }
 async function buildDrawnAvatarItemLayerDrafts() { return []; }
 async function serializeDrawingAvatarSession() { return { layers: "drawn" }; }
 async function buildDrawnAvatarCharacterProfileRecord() {
-  if (!newDrawnRecord) throw new Error("新規作成の経路は使わない");
+  if (!newDrawnRecord) throw new Error("The character creation path should not be used");
   return copyRecord(newDrawnRecord);
 }
 function restoreDrawingAvatarFocus() {}
 function setEditStatus() {}
 function startCharacterWizard() { wizardStarted += 1; }
 
-const drawnA = { id: "A", name: "お絵描きA", source: { kind: DRAWN_AVATAR_SOURCE_KIND }, settingsPayload: { from: "A" } };
-const otherB = { id: "B", name: "キャラB", source: { kind: "purupuru" }, settingsPayload: { from: "B" } };
+const drawnA = { id: "A", name: "Drawing avatar A", source: { kind: DRAWN_AVATAR_SOURCE_KIND }, settingsPayload: { from: "A" } };
+const otherB = { id: "B", name: "Character B", source: { kind: "purupuru" }, settingsPayload: { from: "B" } };
 
 (async () => {
-// 同梱キャラ2の自動登録は、利用者のキャラ（コピー・読み込んだキャラ）を置き換えず、新しく足す。
+// Add the bundled Character 2 without replacing any duplicated or imported characters.
 const seededBase = [
-  { id: "main", name: "キャラ1", source: { kind: "default" } },
-  { id: "copy", name: "キャラ1のコピー", source: { kind: "duplicate" } },
-  { id: "mine", name: "マイキャラ", source: { kind: "purupuru" } },
+  { id: "main", name: "Character 1", source: { kind: "default" } },
+  { id: "copy", name: "Character 1 copy", source: { kind: "duplicate" } },
+  { id: "mine", name: "My character", source: { kind: "purupuru" } },
 ];
 resetCharacters(seededBase, "mine");
 assert.equal(await ensureDemoAvatar02CharacterProfile(), true);
 assert.equal(profilesById.size, 4);
 for (const record of seededBase) assert.deepEqual(profilesById.get(record.id), record);
 assert.equal(builtSeedOptions.length, 1);
-assert.ok(!builtSeedOptions[0].replaceId, "キャラ2の登録で既存のキャラを置き換えない");
+assert.ok(!builtSeedOptions[0].replaceId, "Adding Character 2 must not replace an existing character");
 assert.equal(activeCharacterId, "mine");
 
-// すでにある時・消した記録がある時は、何もしない。
-resetCharacters([...seededBase, { id: "seed", name: "キャラ2", source: { kind: DEMO_AVATAR02_SOURCE_KIND } }], "main");
+// Do nothing if Character 2 already exists or was deleted.
+resetCharacters([...seededBase, { id: "seed", name: "Character 2", source: { kind: DEMO_AVATAR02_SOURCE_KIND } }], "main");
 assert.equal(await ensureDemoAvatar02CharacterProfile(), false);
 assert.equal(builtSeedOptions.length, 0);
 resetCharacters(seededBase, "main");
@@ -582,11 +584,11 @@ assert.equal(await ensureDemoAvatar02CharacterProfile(), false);
 assert.equal(profilesById.size, 3);
 deletedAutoSourceKinds = new Set();
 
-// 書き直しの相手が今のキャラと違う時は、先に相手へ切り替えてから、相手の設定で更新する。
+// Switch to the target character before updating its drawing avatar so its own settings are used.
 resetCharacters([drawnA, otherB], "B");
 drawingAvatarSession = { mode: "edit", targetCharacterId: "A" };
 assert.equal(drawingAvatarEditTargetIsOtherCharacter(drawingAvatarSession), true);
-assert.equal(drawingAvatarEditTargetName(drawingAvatarSession), "お絵描きA");
+assert.equal(drawingAvatarEditTargetName(drawingAvatarSession), "Drawing avatar A");
 assert.equal(await finishDrawingAvatarCreation(), true);
 assert.deepEqual(events, ["switch:A", "flush:B", "put:A"]);
 assert.deepEqual(profilesById.get("A").settingsPayload, { from: "A" });
@@ -595,7 +597,7 @@ assert.deepEqual(profilesById.get("B"), otherB);
 assert.equal(activeCharacterId, "A");
 assert.equal(drawingAvatarSession, null);
 
-// 切り替えられない時は、どちらのキャラも書き換えず、描いた内容も残す。
+// If the switch fails, leave both characters unchanged and keep the drawing.
 resetCharacters([drawnA, otherB], "B");
 switchShouldFail = true;
 const keptSession = { mode: "edit", targetCharacterId: "A" };
@@ -605,9 +607,9 @@ assert.deepEqual(events, ["switch:A"]);
 assert.deepEqual(profilesById.get("A"), drawnA);
 assert.deepEqual(profilesById.get("B"), otherB);
 assert.equal(drawingAvatarSession, keptSession);
-assert.match(drawingAvatarStatus, /反映していません/);
+assert.match(drawingAvatarStatus, /^Changes were not applied because the character could not be switched\\./);
 
-// 相手が今のキャラなら、切り替えずにそのまま更新する。
+// If the target is the active character, update it without switching.
 resetCharacters([drawnA, otherB], "A");
 drawingAvatarSession = { mode: "edit", targetCharacterId: "A" };
 assert.equal(drawingAvatarEditTargetIsOtherCharacter(drawingAvatarSession), false);
@@ -615,29 +617,29 @@ assert.equal(await finishDrawingAvatarCreation(), true);
 assert.deepEqual(events, ["put:A"]);
 assert.deepEqual(profilesById.get("A").settingsPayload, { from: "A" });
 
-// 更新する関数は、相手が今のキャラでなければ書き込まない。
+// The update function must not write if the target is not the active character.
 resetCharacters([drawnA, otherB], "B");
 await expectReject(
   () => updateDrawnAvatarCharacterProfileFromSession({ mode: "edit", targetCharacterId: "A" }, {}, [], null),
-  /切り替えてから/
+  /^Switch to the character you are redrawing before applying changes\\.$/
 );
 assert.deepEqual(events, []);
 assert.deepEqual(profilesById.get("A"), drawnA);
 
-// 書き直しの相手を .purupuru で置き換えた直後（保存が終わる前で、記録の由来はまだお絵描き）は、
-// 古い下絵で上書きしない（画面の種別はもう「読み込んだキャラ」）。
+// After a .purupuru replacement, don't overwrite the imported character with the old drawing draft,
+// even if the unsaved source change means the stored record still says it is a drawing avatar.
 resetCharacters([drawnA, otherB], "A");
 activeCharacterSourceKind = "purupuru";
 drawingAvatarSession = { mode: "edit", targetCharacterId: "A" };
 assert.equal(await finishDrawingAvatarCreation(), false);
 assert.deepEqual(events, []);
 assert.deepEqual(profilesById.get("A"), drawnA);
-assert.match(drawingAvatarStatus, /お絵描きキャラではない/);
+assert.equal(drawingAvatarStatus, "This character is not a drawing avatar and cannot be updated by redrawing.");
 
-// 新しく作ったキャラへ切り替えられなかった時は、キャラは 1 つだけ追加し、もう一度押すとそのキャラへ切り替えて反映する
-// （同じ絵のキャラを 2 つ作らない）。反映の後は、新しく作った時と同じく設定の案内を始める。
+// If switching to a new character fails, add it only once. On retry, switch to that character and apply
+// the drawing instead of creating a duplicate. Then start the same setup wizard as for a new character.
 resetCharacters([otherB], "B");
-newDrawnRecord = { id: "N", name: "お絵描きN", source: { kind: DRAWN_AVATAR_SOURCE_KIND }, settingsPayload: { from: "N" } };
+newDrawnRecord = { id: "N", name: "Drawing avatar N", source: { kind: DRAWN_AVATAR_SOURCE_KIND }, settingsPayload: { from: "N" } };
 switchShouldFail = true;
 const createSession = { mode: "create", targetCharacterId: null };
 drawingAvatarSession = createSession;
@@ -647,15 +649,14 @@ assert.equal(profilesById.size, 2);
 assert.equal(drawingAvatarSession, createSession);
 assert.equal(createSession.mode, "edit");
 assert.equal(createSession.targetCharacterId, "N");
-assert.match(drawingAvatarStatus, /追加しましたが、切り替えられませんでした/);
-assert.match(drawingAvatarStatus, /保存できなかった/);
+assert.match(drawingAvatarStatus, /^The drawing avatar was added, but could not be switched to\\. Could not save changes to the current character\\. Canceled character switch\\./);
 assert.equal(wizardStarted, 0);
 switchShouldFail = false;
-newDrawnRecord = { id: "N2", name: "作り直してはいけない", source: { kind: DRAWN_AVATAR_SOURCE_KIND } };
+newDrawnRecord = { id: "N2", name: "Duplicate that must not be created", source: { kind: DRAWN_AVATAR_SOURCE_KIND } };
 events = [];
 assert.equal(await finishDrawingAvatarCreation(), true);
 assert.deepEqual(events, ["switch:N", "flush:B", "put:N"]);
-assert.equal(profilesById.size, 2, "2 回目に押してもキャラを増やさない");
+assert.equal(profilesById.size, 2, "Retrying must not add another character");
 assert.equal(activeCharacterId, "N");
 assert.equal(drawingAvatarSession, null);
 assert.equal(wizardStarted, 1);
@@ -678,7 +679,7 @@ await vm.runInNewContext(characterSafetyProgram, {
   console: { warn() {}, error() {}, log() {} },
 });
 
-// 単体お絵描き版: 保存できた物は、必ず読み込める（保存と読み込みで同じ決まりを使う）。
+// Projects saved by the standalone drawing avatar must reload successfully: the same limits apply to both operations.
 const standaloneDefinitions = [
   "MAX_ITEMS",
   "MAX_IMPORTED_IMAGES_PER_LAYER",
@@ -720,49 +721,49 @@ function project(layers) {
   return { format: "standalone-drawing-avatar-project", version: 2, layers };
 }
 function loadable(p, byteSize) {
-  // 読み込み（loadProject → sanitizeProjectJson → restore）と同じ順で確かめる。
+  // Check in the same order as the loader: loadProject, sanitizeProjectJson, then restore.
   if (byteSize > MAX_PROJECT_FILE_SIZE) return false;
   try { sanitizeProjectJson(JSON.parse(JSON.stringify(p))); } catch { return false; }
   return projectImageLimitError(p) === "";
 }
 
-// 3,145,711〜3,145,728 バイトの PNG は Data URL で 4,194,304 文字を超える。PNG の Data URL は別の上限で受け付ける。
+// A PNG of 3,145,711 to 3,145,728 bytes exceeds 4,194,304 characters as a Data URL. PNG Data URLs have a separate limit.
 const nearLimitPngUrl = PNG_DATA_URL_PREFIX + "A".repeat(4 * Math.ceil(3_145_728 / 3));
 assert.ok(nearLimitPngUrl.length > MAX_PROJECT_STRING_LENGTH);
 sanitizeProjectJson({ canvas: nearLimitPngUrl });
-assert.throws(() => sanitizeProjectJson({ name: "x".repeat(MAX_PROJECT_STRING_LENGTH + 1) }), /文字列が大きすぎ/);
-assert.throws(() => sanitizeProjectJson({ src: PNG_DATA_URL_PREFIX + "A".repeat(MAX_PROJECT_DATA_URL_SIZE) }), /文字列が大きすぎ/);
+assert.throws(() => sanitizeProjectJson({ name: "x".repeat(MAX_PROJECT_STRING_LENGTH + 1) }), { message: "Project JSON contains a string that is too long." });
+assert.throws(() => sanitizeProjectJson({ src: PNG_DATA_URL_PREFIX + "A".repeat(MAX_PROJECT_DATA_URL_SIZE) }), { message: "Project JSON contains a string that is too long." });
 
-// 取り込みは 1 レイヤー 16 枚まで（選んだ全部を足すと超える時は、何も足さずに知らせる）。
+// Import up to 16 PNGs per layer. If the selection would exceed the limit, reject it in full and explain why.
 assert.equal(importedImageLimitMessage(0, MAX_IMPORTED_IMAGES_PER_LAYER), "");
-assert.match(importedImageLimitMessage(0, MAX_IMPORTED_IMAGES_PER_LAYER + 1), /16枚まで/);
-assert.match(importedImageLimitMessage(10, 7), /このレイヤーは10枚、選んだのは7枚/);
+assert.equal(importedImageLimitMessage(0, MAX_IMPORTED_IMAGES_PER_LAYER + 1), "A layer can contain up to 16 PNGs (0 already in this layer, 17 selected).");
+assert.equal(importedImageLimitMessage(10, 7), "A layer can contain up to 16 PNGs (10 already in this layer, 7 selected).");
 
-// 以前のバージョンで保存した、1 レイヤーに 17 枚以上あるファイルも読める（1 レイヤー 64 枚・全体 256 枚まで）。
+// Older projects can have 17 or more imported PNGs in a layer. Allow up to 64 per layer and 256 in total.
 assert.equal(projectImageLimitError(project([layer(17)])), "");
 assert.equal(projectImageLimitError(project([layer(MAX_LOADABLE_IMAGES_PER_LAYER)])), "");
-assert.match(projectImageLimitError(project([layer(MAX_LOADABLE_IMAGES_PER_LAYER + 1)])), /64枚まで/);
-assert.match(projectImageLimitError(project(Array.from({ length: 5 }, () => layer(60)))), /全体で最大256枚/);
-assert.match(projectImageLimitError(project(Array.from({ length: MAX_PROJECT_LAYERS + 1 }, () => layer(0)))), /レイヤー数/);
+assert.equal(projectImageLimitError(project([layer(MAX_LOADABLE_IMAGES_PER_LAYER + 1)])), "A layer contains too many imported PNGs. The limit is 64 per layer.");
+assert.equal(projectImageLimitError(project(Array.from({ length: 5 }, () => layer(60)))), "The project contains too many imported PNGs. The total limit is 256.");
+assert.equal(projectImageLimitError(project(Array.from({ length: MAX_PROJECT_LAYERS + 1 }, () => layer(0)))), "The project contains too many layers. The limit is 16.");
 assert.equal(projectImageLimitError(project([{ imported: { src: PNG_DATA_URL_PREFIX } }])), "");
 
-// 保存の前の確認: 通る物は読み込みでも通り、通らない物は保存しない。
+// Save only projects that pass the loader's checks.
 const ok = project([layer(17), layer(3, { canvas: nearLimitPngUrl })]);
 assert.equal(projectSaveError(ok, 1024), "");
 assert.ok(loadable(ok, 1024));
-assert.match(projectSaveError(ok, MAX_PROJECT_FILE_SIZE + 1), /大きすぎます（64\\.0MB。上限は64\\.0MB）/);
+assert.equal(projectSaveError(ok, MAX_PROJECT_FILE_SIZE + 1), "Project JSON is too large (64.0 MB; limit: 64.0 MB). Remove some imported PNGs.");
 assert.ok(!loadable(ok, MAX_PROJECT_FILE_SIZE + 1));
 const tooMany = project([layer(MAX_LOADABLE_IMAGES_PER_LAYER + 1)]);
-assert.match(projectSaveError(tooMany, 1024), /64枚まで/);
+assert.equal(projectSaveError(tooMany, 1024), "A layer contains too many imported PNGs. The limit is 64 per layer.");
 assert.ok(!loadable(tooMany, 1024));
 const longName = project([layer(1, { label: "x".repeat(MAX_PROJECT_STRING_LENGTH + 1) })]);
-assert.match(projectSaveError(longName, 1024), /文字列が大きすぎ/);
+assert.equal(projectSaveError(longName, 1024), "Project JSON contains a string that is too long.");
 assert.ok(!loadable(longName, 1024));
 `;
 
 vm.runInNewContext(standaloneProgram, { assert });
 
-// 瞳の「自動でおまかせ」: 目を開けた画像と閉じた画像の違いから、左右の瞳の中心を推定する。
+// Estimate both pupil centers from the differences between the open-eye and closed-eye images.
 const eyeEstimateProgram = `
 ${extractConst("EYE_ESTIMATE_DOWN_SHIFT")}
 ${extractConst("EYE_ESTIMATE_INWARD_SHIFT")}
@@ -779,20 +780,20 @@ function canvasPixels(paint) {
   });
   return px;
 }
-// 開けた目: 黒い四角 2 つ。閉じた目: 四角の下の端に細い線だけ（その行は開けた目と同じ）。
+// Open eyes: two black rectangles. Closed eyes: just the bottom row of each rectangle, unchanged from the open eyes.
 const open = canvasPixels((fill) => { fill(40, 40, 60, 60, 0); fill(140, 40, 160, 60, 0); });
 const closed = canvasPixels((fill) => { fill(40, 59, 60, 60, 0); fill(140, 59, 160, 60, 0); });
 const centers = eyeCentersFromPixelDifference(open, closed, W, H);
 assert.equal(centers.length, 2);
-assert.ok(centers[0].x < centers[1].x, "左の目が先");
-// 違いの中心（四角の 40〜59 行・40〜60 列の中心）から、目の間隔の 8% 下・4% 内側へ戻した位置。
+assert.ok(centers[0].x < centers[1].x, "The left eye comes first");
+// Starting at the center of the difference (rows 40 to 59, columns 40 to 60), shift down 8% and inward 4% of the eye spacing.
 const distance = 100;
 assert.ok(Math.abs(centers[0].x - (50 + distance * EYE_ESTIMATE_INWARD_SHIFT)) < 0.01, JSON.stringify(centers));
 assert.ok(Math.abs(centers[1].x - (150 - distance * EYE_ESTIMATE_INWARD_SHIFT)) < 0.01, JSON.stringify(centers));
 assert.ok(Math.abs(centers[0].y - (49.5 + distance * EYE_ESTIMATE_DOWN_SHIFT)) < 0.01, JSON.stringify(centers));
 assert.ok(Math.abs(centers[1].y - centers[0].y) < 0.01);
 
-// 推定しない場面: 同じ画像・片目だけ・左右の高さが大きく違う・大きさが合わない。
+// Do not estimate when the images are identical, only one eye is visible, the eyes are far apart vertically, or the image sizes differ.
 assert.equal(eyeCentersFromPixelDifference(open, open, W, H), null);
 const oneEye = canvasPixels((fill) => { fill(40, 40, 60, 60, 0); });
 assert.equal(eyeCentersFromPixelDifference(oneEye, canvasPixels(() => {}), W, H), null);
@@ -805,8 +806,8 @@ vm.runInNewContext(eyeEstimateProgram, { assert, Uint8ClampedArray, Float32Array
 
 
 
-// OBS の画面: スナップショットとプリセット（config）を、届いた順に当てる（最後に残るのが最新になる）。
-// サーバーの応答とスナップショットを当てる所は、小さな物に差し替える。
+// Apply OBS snapshots and presets (config events) in arrival order so the latest state wins.
+// Use test doubles for the server response and snapshot application.
 const obsQueueProgram = `
 let OBS_MODE = true;
 let obsAppliedSnapshotRevision = "";
@@ -833,8 +834,8 @@ ${extractFunction("function requestObsSnapshotLoad(")}
 ${extractFunction("async function loadObsSnapshotIfAvailable(")}
 
 (async () => {
-  // 1. 起動中に「スナップショット A → 新しいプリセット c → さらに新しいスナップショット B」が届く。
-  //    A の番でサーバーの最新（B）を先に当てると、その後の c が B のプリセットを上書きしていた。
+  // 1. At startup, snapshot A arrives, then preset c, then the newer snapshot B.
+  //    Applying the latest server state (B) in place of A let c overwrite B's preset.
   serverSnapshot = { type: "purupuru-obs-snapshot", obsRevision: "A", preset: "a" };
   snapshotEvent("A");
   configEvent("c");
@@ -845,21 +846,21 @@ ${extractFunction("async function loadObsSnapshotIfAvailable(")}
   assert.equal(preset, "b");
   assert.deepEqual(applied, ["B"]);
 
-  // 2. 再接続で「古いスナップショット → 新しいプリセット」が続けて届く（サーバーの番号の順）。プリセットが残る。
+  // 2. On reconnect, an older snapshot arrives before a newer preset in server sequence order. Keep the preset.
   snapshotEvent("B");
   configEvent("d");
   await obsApplyChain;
   assert.equal(preset, "d");
-  assert.deepEqual(applied, ["B"], "同じ番号は読み直さない");
+  assert.deepEqual(applied, ["B"], "Do not reload the same sequence number");
 
-  // 3. 新しいスナップショットは当てる。
+  // 3. Apply a new snapshot.
   serverSnapshot = { type: "purupuru-obs-snapshot", obsRevision: "E", preset: "e" };
   snapshotEvent("E");
   await obsApplyChain;
   assert.equal(preset, "e");
   assert.deepEqual(applied, ["B", "E"]);
 
-  // 4. 起動時は別に取りに行かない。つながった直後に送り直されたイベントだけを、届いた順に当てる。
+  // 4. Don't fetch separately at startup. Apply only the events replayed on connection, in arrival order.
   obsAppliedSnapshotRevision = "";
   applied.length = 0;
   serverSnapshot = { type: "purupuru-obs-snapshot", obsRevision: "G", preset: "g" };
@@ -870,8 +871,8 @@ ${extractFunction("async function loadObsSnapshotIfAvailable(")}
   assert.equal(preset, "h");
   assert.deepEqual(applied, ["G"]);
 
-  // 5. スナップショットを当てている間（画像の読み込み中）に「プリセット i → さらに新しいスナップショット J」が届いても、
-  //    届いた順に当たり、最後は J になる。
+  // 5. If preset i and then snapshot J arrive while another snapshot's images are loading,
+  //    apply them in arrival order so J wins.
   obsAppliedSnapshotRevision = "";
   applied.length = 0;
   serverSnapshot = { type: "purupuru-obs-snapshot", obsRevision: "K", preset: "k" };
@@ -885,7 +886,7 @@ ${extractFunction("async function loadObsSnapshotIfAvailable(")}
   assert.equal(preset, "j");
   assert.deepEqual(applied, ["K", "J"]);
 
-  // 6. 同じミリ秒に作られた（createdAt が同じ）別々のスナップショットも、番号で見分けて両方当てる。
+  // 6. Apply distinct snapshots created in the same millisecond (same createdAt) based on their sequence numbers.
   applied.length = 0;
   serverSnapshot = { type: "purupuru-obs-snapshot", obsRevision: "L1", createdAt: "same-ms", preset: "l1" };
   snapshotEvent("L1");
@@ -901,8 +902,8 @@ ${extractFunction("async function loadObsSnapshotIfAvailable(")}
 await vm.runInNewContext(obsQueueProgram, { assert, setTimeout, console: { warn() {} } });
 
 
-// キャラの保存・置き換え・書き出し: 保存できない時に切り替えない・読み込みの間は相手を変えない・
-// 待つ前に同じ時点の物を写し取る。app.js の本物の関数を使い、IndexedDB と画面の処理だけを小さな物で代用する。
+// Saving, replacing, and exporting characters: block switching on save failure, keep the import target stable,
+// and capture consistent state before awaiting. Use app.js functions with test doubles only for IndexedDB and the UI.
 const characterLibraryDefinitions = [
   extractConst("AVATAR_PACKAGE_ASSETS"),
   extractConst("PURUPURU_PACKAGE_VERSION"),
@@ -940,7 +941,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-// 自動保存のタイマーは勝手には動かさない。かけた物を覚えておき、検査の中で fireAutosaveTimer() で動かす。
+// Record scheduled autosave timers without firing them, then use fireAutosaveTimer() to trigger them in tests.
 let pendingTimers = new Map();
 let nextTimerId = 1;
 function setTimeout(callback) {
@@ -949,7 +950,7 @@ function setTimeout(callback) {
   return id;
 }
 function clearTimeout(id) { pendingTimers.delete(id); }
-// 自動保存のタイマーがかかっていれば動かし、動かしたかを返す（保存は characterAutosavePromise で待つ）。
+// Fire an autosave timer if one is scheduled and report whether it fired. Await characterAutosavePromise for the save.
 function fireAutosaveTimer() {
   const callback = pendingTimers.get(characterAutosaveTimer);
   if (!callback) return false;
@@ -985,7 +986,7 @@ let lastObsSnapshotPostAt = -1e9;
 let imagesReady = true;
 const performance = { now: () => 1e6 };
 
-// 画面に出ているキャラ（画像・設定・アイテム・ステージ）を、持ち主の名前で表す。
+// Represent the character on screen (images, settings, items, and stage) by its owner's name.
 let images = {};
 let itemLayers = [];
 let liveOwner = null;
@@ -1041,7 +1042,7 @@ function reset(records, activeId) {
 async function getCharacterProfile(id) { return profilesById.has(id) ? copyRecord(profilesById.get(id)) : null; }
 async function putCharacterProfile(record) { profilesById.set(record.id, copyRecord(record)); }
 async function patchCharacterProfile(id, patch) {
-  if (saveShouldFail && !("lastError" in patch && Object.keys(patch).length === 1)) throw new Error("ブラウザの保存容量が足りません。");
+  if (saveShouldFail && !("lastError" in patch && Object.keys(patch).length === 1)) throw new Error("Browser storage is full.");
   patches.push(copyRecord(patch));
   profilesById.set(id, { ...profilesById.get(id), ...copyRecord(patch) });
 }
@@ -1064,7 +1065,7 @@ async function buildCharacterProfileRecordFromPuruPuruFile(file) {
 async function parsePuruPuruPackageBlob(file) {
   parsedFiles.push(file.name);
   if (parseGate) await parseGate.promise;
-  if (file.broken) throw new Error(".purupuru の形式が正しくありません。");
+  if (file.broken) throw new Error("Invalid .purupuru format.");
   return { owner: file.owner };
 }
 async function applyParsedPuruPuruPackage(parsed) {
@@ -1078,7 +1079,7 @@ function managedDemoAvatarSourceKindForProfile(record) {
   return kind === DEMO_AVATAR02_SOURCE_KIND || kind === DEMO_AVATAR03_SOURCE_KIND ? kind : "";
 }
 
-// 画面から読む物。待つ処理は、呼ばれた時の持ち主を先に読み、待ってから返す（本物と同じ順）。
+// Read the live state. Like the real functions, async stand-ins capture the current owner before awaiting.
 function buildAllSettingsPayload() { return { owner: liveOwner }; }
 function collectItemImageBlobsFromRuntime() { return { owner: liveOwner }; }
 async function captureCharacterThumbnailDataUrl() {
@@ -1088,7 +1089,7 @@ async function captureCharacterThumbnailDataUrl() {
 }
 function validateAvatarImageDimensions(image, key, expected) {
   if (image.width !== expected.w || image.height !== expected.h) {
-    throw new Error(key + " のサイズが他のキャラ素材と一致しません。");
+    throw new Error(key + " dimensions do not match the other avatar images. Expected " + expected.w + "x" + expected.h + "; got " + image.width + "x" + image.height + ".");
   }
   return { w: image.width, h: image.height };
 }
@@ -1111,14 +1112,14 @@ function dataUrlToU8(value) { return "u8:" + value; }
 function textToU8(text) { return text; }
 function buildStoredZip(files) { lastZipFiles = files; return { length: 1 }; }
 
-const recordA = { id: "A", name: "キャラA", source: { kind: "default" } };
-const recordB = { id: "B", name: "キャラB", source: { kind: "purupuru", fileName: "b.purupuru" } };
-const recordDemo2 = { id: "D2", name: "キャラ2", source: { kind: DEMO_AVATAR02_SOURCE_KIND, assetMap: { base: "assets/demo-avatar02/base.png" } } };
-const recordDrawn = { id: "W", name: "お絵描き", source: { kind: "drawn-avatar", drawingAvatarDraft: { layers: [] } } };
+const recordA = { id: "A", name: "Character A", source: { kind: "default" } };
+const recordB = { id: "B", name: "Character B", source: { kind: "purupuru", fileName: "b.purupuru" } };
+const recordDemo2 = { id: "D2", name: "Character 2", source: { kind: DEMO_AVATAR02_SOURCE_KIND, assetMap: { base: "assets/demo-avatar02/base.png" } } };
+const recordDrawn = { id: "W", name: "Drawing avatar", source: { kind: "drawn-avatar", drawingAvatarDraft: { layers: [] } } };
 const replaceFile = { name: "mine.purupuru", owner: "P" };
 
 (async () => {
-// 1-1. 今のキャラを保存できない時は、切り替えない（画面の変更も、未保存の印も残す）。
+// 1-1. If saving the active character fails, don't switch. Keep both the edits on screen and the unsaved flag.
 reset([recordA, recordB], "A");
 markActiveCharacterDirty("settings", "slider");
 saveShouldFail = true;
@@ -1127,18 +1128,18 @@ assert.equal(activeCharacterId, "A");
 assert.equal(liveOwner, "A");
 assert.equal(characterDirty.settings, true);
 assert.equal(characterSwitching, false);
-assert.equal(statusHistory.at(-1), "保存失敗");
-assert.match(editStatus, /切り替えを中止しました/);
-assert.match(editStatus, /保存容量が足りません/);
+assert.equal(statusHistory.at(-1), "Save failed");
+assert.match(editStatus, /^Could not save changes to the current character\\. Canceled character switch/);
+assert.match(editStatus, /Browser storage is full/);
 assert.deepEqual(profilesById.get("B"), recordB);
-// 保存できるようになれば、保存してから切り替える。
+// Once saving succeeds, save before switching.
 saveShouldFail = false;
 assert.equal(await switchCharacterProfile("B"), true);
 assert.deepEqual(profilesById.get("A").settingsPayload, { owner: "A" });
 assert.equal(activeCharacterId, "B");
 assert.equal(liveOwner, "B");
 
-// 1-2. 複製の前に保存できない時は、古い記録から複製しない。
+// 1-2. If saving before duplication fails, don't duplicate from the stale record.
 reset([recordA, recordB], "A");
 markActiveCharacterDirty("settings", "slider");
 saveShouldFail = true;
@@ -1146,19 +1147,19 @@ assert.equal(await duplicateActiveCharacterProfile(), false);
 assert.equal(profilesById.size, 2);
 assert.equal(activeCharacterId, "A");
 assert.equal(characterDirty.settings, true);
-assert.match(editStatus, /複製を中止しました/);
+assert.match(editStatus, /^Could not save changes to the current character\\. Canceled duplication/);
 
-// 1-3. 追加したキャラへ切り替えられない時は、「追加しました」だけを出さない。
+// 1-3. If switching to an added character fails, the status must report more than just the successful addition.
 reset([recordA, recordB], "A");
 markActiveCharacterDirty("settings", "slider");
 saveShouldFail = true;
 assert.equal(await addCharacterProfileFromFile({ name: "new.purupuru" }), false);
-assert.ok(profilesById.has("added"), "追加はできている");
+assert.ok(profilesById.has("added"), "The character was added");
 assert.equal(activeCharacterId, "A");
-assert.match(editStatus, /追加しましたが、切り替えられませんでした/);
-assert.match(editStatus, /保存できなかった/);
+assert.match(editStatus, /^Added new, but could not switch to it\\./);
+assert.match(editStatus, /Could not save changes to the current character\\. Canceled character switch/);
 
-// 1-4. 複製: 保存できれば、保存した記録から作って切り替える。
+// 1-4. If saving succeeds, duplicate the saved record and switch to the copy.
 reset([recordA, recordB], "A");
 markActiveCharacterDirty("settings", "slider");
 assert.equal(await duplicateActiveCharacterProfile(), true);
@@ -1166,7 +1167,7 @@ assert.equal(profilesById.get("copy-1").source.kind, "duplicate");
 assert.deepEqual(profilesById.get("copy-1").settingsPayload, { owner: "A" });
 assert.equal(activeCharacterId, "copy-1");
 
-// 2-1. 置き換えた画像と由来を、同じ書き込みで保存する。同梱のキャラ2は、次の起動で足し直さない。
+// 2-1. Save replacement images and their source in one write. Don't add the bundled Character 2 again on restart.
 reset([recordDemo2, recordB], "D2");
 assert.equal(await loadPuruPuruPackageFromFile(replaceFile), true);
 assert.equal(patches.length, 1);
@@ -1180,31 +1181,31 @@ assert.equal(pendingCharacterSourceUpdate, null);
 assert.ok(Object.values(characterDirty).every((value) => !value));
 assert.equal(characterPackageLoadActive, false);
 
-// 2-2. 保存に失敗しても由来は残り、次の保存で画像と一緒に書く。保存が済むまで、由来の古い記録はそのまま。
+// 2-2. Keep the source change if saving fails, and write it with the images on the next save. Until then, leave the stored source alone.
 reset([recordDrawn, recordB], "W");
 saveShouldFail = true;
 assert.equal(await loadPuruPuruPackageFromFile(replaceFile), true);
 assert.equal(profilesById.get("W").source.kind, "drawn-avatar");
 assert.equal(activeCharacterSourceKind, "purupuru");
 assert.equal(pendingCharacterSourceUpdate.characterId, "W");
-assert.equal(statusHistory.at(-1), "保存失敗");
+assert.equal(statusHistory.at(-1), "Save failed");
 saveShouldFail = false;
 assert.equal(await flushActiveCharacterAutosave({ reason: "retry" }), true);
 assert.deepEqual(patches.at(-1).source, { kind: "purupuru", fileName: "mine.purupuru" });
 assert.equal(patches.at(-1).avatarImageBlobs.frontHair, "png:P");
 assert.equal(pendingCharacterSourceUpdate, null);
 
-// 3-1. 読み込みの間は、切り替え・複製をしない。置き換える相手は、読み込みを始めた時のキャラのまま。
+// 3-1. Block switching and duplication during import. Keep the target that was active when the import started.
 reset([recordA, recordB], "A");
 parseGate = deferred();
 const loading = loadPuruPuruPackageFromFile(replaceFile);
 assert.equal(characterPackageLoadActive, true);
 assert.equal(await switchCharacterProfile("B"), false);
-assert.match(editStatus, /読み込み中/);
+assert.match(editStatus, /^\\.purupuru import is in progress\\./);
 assert.equal(await duplicateActiveCharacterProfile(), false);
-assert.equal(await flushActiveCharacterAutosave({ reason: "timer" }), false, "読み込みの途中の状態は保存しない");
+assert.equal(await flushActiveCharacterAutosave({ reason: "timer" }), false, "Do not save partially imported state");
 assert.equal(await savePuruPuruPackage(), false);
-assert.match(editStatus, /読み込み中/);
+assert.match(editStatus, /^\\.purupuru import is in progress\\./);
 parseGate.resolve();
 assert.equal(await loading, true);
 assert.equal(activeCharacterId, "A");
@@ -1212,71 +1213,71 @@ assert.equal(profilesById.get("A").avatarImageBlobs.backHair, "png:P");
 assert.deepEqual(profilesById.get("B"), recordB);
 assert.equal(characterPackageLoadActive, false);
 
-// 3-2. 読み込みの間に今のキャラが変わっていたら、置き換えない。
+// 3-2. If the active character changes during import, don't replace it.
 reset([recordA, recordB], "A");
 parseGate = deferred();
 const changedLoading = loadPuruPuruPackageFromFile(replaceFile);
 activeCharacterId = "B";
 parseGate.resolve();
 assert.equal(await changedLoading, false);
-assert.match(editStatus, /キャラが変わったため/);
+assert.equal(editStatus, "The character changed during import, so the replacement was canceled.");
 assert.equal(liveOwner, "A");
 assert.equal(patches.length, 0);
 
-// 3-2b. 読み込みの間に来た自動保存は、保存せずに戻る。読み込みに失敗した時（画面は元のまま）は、
-// 自動保存をかけ直して、読み込みの前の変更を保存する（かけ直さないと、次の操作まで保存されない）。
+// 3-2b. Skip autosave during import. If the import fails and leaves the UI unchanged, reschedule autosave
+// so edits made before the import are saved without waiting for another user action.
 reset([recordA, recordB], "A");
 markActiveCharacterDirty("settings", "slider");
 parseGate = deferred();
 const brokenLoading = loadPuruPuruPackageFromFile({ name: "broken.purupuru", owner: "X", broken: true });
-assert.equal(fireAutosaveTimer(), true, "読み込みの前の変更で、自動保存がかかっている");
+assert.equal(fireAutosaveTimer(), true, "Edits made before import scheduled an autosave");
 await characterAutosavePromise;
-assert.equal(patches.length, 0, "読み込みの途中は保存しない");
+assert.equal(patches.length, 0, "Do not save during import");
 parseGate.resolve();
 assert.equal(await brokenLoading, false);
-assert.match(editStatus, /形式が正しくありません/);
+assert.equal(editStatus, "Invalid .purupuru format.");
 assert.equal(liveOwner, "A");
 assert.equal(characterDirty.settings, true);
-assert.equal(fireAutosaveTimer(), true, "読み込みが終わったら、自動保存をかけ直す");
+assert.equal(fireAutosaveTimer(), true, "Reschedule autosave when the import ends");
 assert.equal(await characterAutosavePromise, true);
 assert.deepEqual(profilesById.get("A").settingsPayload, { owner: "A" });
 assert.equal(characterDirty.settings, false);
-assert.equal(statusHistory.at(-1), "保存済み");
-// 変更が無ければ、かけ直さない。
+assert.equal(statusHistory.at(-1), "Saved");
+// Don't reschedule if there are no edits.
 reset([recordA], "A");
 assert.equal(await loadPuruPuruPackageFromFile({ name: "broken.purupuru", owner: "X", broken: true }), false);
 assert.equal(fireAutosaveTimer(), false);
 
-// 3-3. キャラ管理の準備中は、置き換え・書き出し・OBS への反映をしない（準備の最後に、保存済みのキャラが当たるため）。
+// 3-3. Block replacement, export, and sending to OBS until the character library finishes loading the saved character.
 reset([recordA], "A");
 characterLibraryReady = false;
 characterLibraryInitPending = true;
 assert.equal(await loadPuruPuruPackageFromFile(replaceFile), false);
-assert.match(editStatus, /準備中/);
+assert.match(editStatus, /^The character library is still starting\\./);
 assert.deepEqual(parsedFiles, []);
 assert.equal(await savePuruPuruPackage(), false);
 assert.equal(await pushObsSnapshot(), false);
-assert.match(obsStatus, /準備中/);
+assert.match(obsStatus, /^The character library is still starting\\./);
 assert.equal(await switchCharacterProfile("B"), false);
-assert.match(editStatus, /準備中/);
-// 準備に失敗した時（IndexedDB を使えない等）は、キャラ管理なしで置き換えられる。
+assert.match(editStatus, /^The character library is still starting\\./);
+// If library initialization fails (for example, IndexedDB is unavailable), allow replacement without the library.
 characterLibraryInitPending = false;
 assert.equal(await loadPuruPuruPackageFromFile(replaceFile), true);
 assert.equal(liveOwner, "P");
 assert.equal(patches.length, 0);
 assert.equal(pendingCharacterSourceUpdate, null);
 
-// 3-4. 切り替え・お絵描きの反映の途中も、書き出し・OBS への反映はしない。
+// 3-4. Block export and sending to OBS while switching characters or applying a drawing avatar.
 reset([recordA], "A");
 characterSwitching = true;
 assert.equal(await pushObsSnapshot(), false);
-assert.match(obsStatus, /切り替え中/);
+assert.match(obsStatus, /^A character switch is in progress\\./);
 characterSwitching = false;
 drawingAvatarFinishing = true;
 assert.equal(await savePuruPuruPackage(), false);
-assert.match(editStatus, /お絵描きキャラの反映中/);
+assert.match(editStatus, /^The drawing avatar is being applied\\./);
 
-// 4-1. .purupuru の書き出し: 途中で画面のキャラが変わっても、写し取った時点のキャラだけを書き出す。
+// 4-1. Export only the character captured when the .purupuru export started, even if the character changes on screen.
 reset([recordA, recordB], "A");
 onFirstEncode = () => showOnScreen("B");
 await buildPuruPuruPackagePayload();
@@ -1286,7 +1287,7 @@ assert.equal(lastZipFiles["items/item-1-item.png"], "u8:data:item-A");
 assert.equal(lastZipFiles["thumbnail.png"], "u8:thumb:A");
 assert.equal(liveOwner, "B");
 
-// 4-2. OBS へのスナップショットも同じ。寸法の揃わない組は、送る前に止める。
+// 4-2. Do the same for OBS snapshots. Reject mismatched image dimensions before sending.
 reset([recordA, recordB], "A");
 onFirstEncode = () => showOnScreen("B");
 const snapshot = await buildObsSnapshotPayload();
@@ -1294,10 +1295,10 @@ assert.ok(Object.values(snapshot.avatarImages).every((value) => value === "data:
 assert.deepEqual(snapshot.settings, { owner: "A" });
 reset([recordA], "A");
 images.eyesOpenMouthOpen = { owner: "A", width: CROP.w + 2, height: CROP.h };
-await assert.rejects(buildObsSnapshotPayload(), /サイズが他のキャラ素材と一致しません/);
-await assert.rejects(buildPuruPuruPackagePayload(), /サイズが他のキャラ素材と一致しません/);
+await assert.rejects(buildObsSnapshotPayload(), /dimensions do not match the other avatar images/);
+await assert.rejects(buildPuruPuruPackagePayload(), /dimensions do not match the other avatar images/);
 
-// 4-3. 自動保存も、画像・設定・アイテム・サムネイルを同じ時点で写し取る。
+// 4-3. Autosave also captures images, settings, items, and the thumbnail from the same point in time.
 reset([recordA, recordB], "A");
 markActiveCharacterDirty("avatarImages", "replace");
 onFirstEncode = () => showOnScreen("B");
@@ -1315,7 +1316,7 @@ await vm.runInNewContext(characterLibraryProgram, {
   console: { warn() {}, error() {}, log() {} },
 });
 
-// 通常画面が非表示の間も、OBS 連携が ON なら入力を送り続ける（rAF が止まるため、Worker のタイマーを合図にする）。
+// Keep sending input to OBS while the editor is hidden and OBS integration is on. A worker timer takes over when requestAnimationFrame pauses.
 const hiddenInputDefinitions = [
   extractConst("HIDDEN_INPUT_PUMP_INTERVAL_MS"),
   extractConst("HIDDEN_INPUT_PUMP_MAX_DELTA_SECONDS"),
@@ -1366,7 +1367,7 @@ const workers = [];
 let workerShouldThrow = false;
 class Worker {
   constructor(url) {
-    if (workerShouldThrow) throw new Error("CSP で止められた");
+    if (workerShouldThrow) throw new Error("Blocked by the content security policy");
     this.url = url;
     this.messages = [];
     this.terminated = false;
@@ -1383,11 +1384,11 @@ let nextIntervalId = 1;
 function setInterval(callback, ms) { const id = nextIntervalId++; intervals.set(id, { callback, ms }); return id; }
 function clearInterval(id) { intervals.delete(id); }
 
-// 表示中は動かさない（描画のループが送る）。
+// Don't run the timer while visible; the render loop sends input.
 syncHiddenInputPump();
 assert.equal(workers.length, 0);
 
-// 非表示になったら、描画を止めて、Worker のタイマーで入力を進めて送る。
+// When hidden, stop rendering and use the worker timer to update and send input.
 document.visibilityState = "hidden";
 resetFrameTimingOnResume();
 assert.deepEqual(loopEvents, ["pause"]);
@@ -1400,31 +1401,31 @@ now = 1033;
 worker.onmessage();
 assert.deepEqual(published, [1000, 1033]);
 assert.equal(voiceUpdates, 2);
-assert.equal(detectCount, 2, "顔の検出も 1 回分ずつ進める");
-assert.ok(state.angleX > 0 && state.angleX < 0.8, "向きの追従も進む: " + state.angleX);
+assert.equal(detectCount, 2, "Run face detection once per tick");
+assert.ok(state.angleX > 0 && state.angleX < 0.8, "Head tracking also advances: " + state.angleX);
 
-// 設定モードの間は、表示中と同じく送らない。
+// Don't send from the timer in setup mode, just as when the editor is visible.
 setupActive = true;
 now = 1066;
 worker.onmessage();
 assert.equal(published.length, 2);
 setupActive = false;
 
-// 1 秒空いても、追従は大きく飛ばさない（1 回で進めるのは 0.25 秒分まで）。
+// Avoid jumps in tracking after a one-second gap: advance by at most 0.25 seconds per tick.
 const before = state.angleX;
 now = 2066;
 worker.onmessage();
 assert.equal(published.length, 3);
-assert.ok(state.angleX - before < 0.8 - before, "0.25 秒分だけ進める");
+assert.ok(state.angleX - before < 0.8 - before, "Advance by only 0.25 seconds");
 
-// 表示に戻ったら、Worker を止めて描画のループに戻す。
+// When visible again, stop the worker and return to the render loop.
 document.visibilityState = "visible";
 resetFrameTimingOnResume();
 assert.deepEqual(loopEvents, ["pause", "resume"]);
 assert.equal(worker.terminated, true);
 assert.equal(hiddenInputPump, null);
 
-// OBS 連携が OFF の時は動かさない。非表示の間に OFF にしたら、次の合図で止まる。
+// Don't run the timer when OBS integration is off. If it is turned off while hidden, stop on the next tick.
 obsPublishEnabled = false;
 document.visibilityState = "hidden";
 resetFrameTimingOnResume();
@@ -1438,7 +1439,7 @@ assert.equal(workers[1].terminated, true);
 assert.equal(hiddenInputPump, null);
 assert.equal(published.length, 3);
 
-// Worker を作れない時・Worker が動かなかった時は、ページのタイマーで続ける。
+// Fall back to the page timer if the worker cannot be created or fails to run.
 obsPublishEnabled = true;
 workerShouldThrow = true;
 syncHiddenInputPump();
@@ -1463,7 +1464,7 @@ assert.equal(intervals.size, 0);
 
 vm.runInNewContext(hiddenInputProgram, { assert, Blob, console: { warn() {}, error() {}, log() {} } });
 
-// Worker の中で動かす小さなスクリプト: 受け取った間隔でタイマーを始め（前のタイマーは止める）、0 で止める。
+// The worker script starts a timer at the requested interval, replacing any previous timer. Zero stops it.
 {
   const workerSource = vm.runInNewContext(`${extractConst("HIDDEN_INPUT_PUMP_WORKER_SOURCE")}\nHIDDEN_INPUT_PUMP_WORKER_SOURCE;`);
   const posted = [];
@@ -1487,7 +1488,7 @@ vm.runInNewContext(hiddenInputProgram, { assert, Blob, console: { warn() {}, err
   timer.callback();
   assert.deepEqual(posted, [0]);
   workerSelf.onmessage({ data: { interval: 50 } });
-  assert.equal(timers.size, 1, "前のタイマーを止めてから始める");
+  assert.equal(timers.size, 1, "Stop the previous timer before starting a new one");
   assert.equal([...timers.values()][0].ms, 50);
   workerSelf.onmessage({ data: { interval: 0 } });
   assert.equal(timers.size, 0);

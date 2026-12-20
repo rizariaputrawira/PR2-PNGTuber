@@ -39,21 +39,23 @@ CONTENT_SECURITY_POLICY = (
 
 
 class ObsHub:
-    # 再接続の直後に送り直す入力（顔の向き・声）は、この秒数より新しい物だけ。
-    # 古い入力を送ると、OBS の画面が約 1.2 秒、前の向きで固まる。
+    # After reconnecting, resend only face orientation and voice input newer than this limit.
+    # Stale input freezes the avatar in OBS in its previous orientation for about 1.2 seconds.
     INPUT_RESEND_MAX_AGE_SECONDS = 2.0
 
     def __init__(self, clock=time.monotonic) -> None:
         self._condition = threading.Condition()
         self._clock = clock
         self._seq = 0
-        # サーバーを起動し直すと変わる。イベントの id に付け、前のサーバーの id で再接続されたら、最新を全部送り直す。
+        # This changes on restart and goes into event IDs so a reconnect with an old
+        # server ID triggers a resend of the latest event of each type.
         self.boot_id = secrets.token_hex(4)
         self.latest_input: dict | None = None
         self.latest_snapshot: dict | None = None
         self.latest_config: dict = {"preset": "light"}
-        # 種類ごとに、最後の 1 件と、その番号・時刻を持つ。1 つの枠だけだと、毎秒 20〜30 回の input が、
-        # SSE で送る前の snapshot・config を上書きして消していた。
+        # Keep the latest event, sequence number, and timestamp for each type.
+        # With one shared slot, input arriving 20–30 times per second could overwrite
+        # snapshot and config events before SSE delivered them.
         self._latest_events: dict[str, tuple[int, dict, float]] = {}
 
     def _publish(self, event_name: str, payload: dict) -> int:
@@ -75,11 +77,12 @@ class ObsHub:
         prefix = f"{self.boot_id}-"
         if text.startswith(prefix):
             return parse_nonnegative_int(text[len(prefix):])
-        # 前のサーバーの id・古い形式の番号・id なし: まだ何も受け取っていない扱いにして、最新を送り直す。
+        # Treat an ID from a previous server instance, a legacy sequence number, or a
+        # missing ID as a fresh connection so the latest events are resent.
         return 0
 
     def wait_next(self, last_seq: int, timeout: float = 10.0) -> tuple[int, list[tuple[int, str, dict]]]:
-        """last_seq より新しいイベントを、種類ごとに最新の 1 件ずつ、番号の順に返す。"""
+        """Return the latest event per type newer than last_seq, in sequence order."""
         with self._condition:
             last_seq = min(last_seq, self._seq)
             deadline = self._clock() + timeout
@@ -111,7 +114,7 @@ class ObsHub:
             )
 
     def snapshot_response(self) -> dict:
-        """GET /api/obs/snapshot の中身。スナップショットの番号（イベントの id と同じ）を obsRevision に添える。"""
+        """Return the GET /api/obs/snapshot payload with the event ID as obsRevision."""
         with self._condition:
             if not self.latest_snapshot or "snapshot" not in self._latest_events:
                 return {}
@@ -284,7 +287,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         return True
 
     def is_trusted_static_host(self) -> bool:
-        # 静的な配信でも Host を確かめる（DNS リバインディングで、ほかのサイトから手元のファイルを読まれないように）。
+        # Check Host even for static files so other sites cannot read local files via DNS rebinding.
         return header_hostname(self.headers.get("Host")) in TRUSTED_API_HOSTS
 
     def is_trusted_api_read_request(self) -> bool:
@@ -320,7 +323,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
     def handle_obs_events(self) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-        # Cache-Control は end_headers が付ける（ここでも付けると 2 回送っていた）。
+        # end_headers already adds Cache-Control; adding it here would send it twice.
         self.send_header("Connection", "keep-alive")
         self.end_headers()
 
@@ -330,10 +333,12 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         try:
             while True:
                 seq, events = OBS_HUB.wait_next(last_seq, timeout=10.0)
-                # サーバーの番号に追いつく（送らなかった古い入力の分も）。こうしないと、待たずに戻り続ける。
+                # Catch up to the server's sequence number, including any stale input
+                # we skipped. Otherwise, the loop keeps returning without waiting.
                 last_seq = seq
                 if not events:
-                    # 何も無い時は ping だけ。以前は、再起動の後に空の input を送り、OBS の顔が約 1.2 秒正面で固まった。
+                    # With no events, send only a ping. Sending empty input after a restart
+                    # used to freeze the avatar in OBS facing forward for about 1.2 seconds.
                     self.wfile.write(b": ping\n\n")
                     self.wfile.flush()
                     continue
@@ -490,7 +495,7 @@ def chrome_candidate_paths() -> list[str]:
 
 
 def open_in_chrome(url: str) -> None:
-    # Chrome / Chromium を優先して開く。見つからない場合だけ既定ブラウザへフォールバックする。
+    # Prefer Chrome or Chromium. Use the default browser only if neither is found.
     for path in chrome_candidate_paths():
         try:
             subprocess.Popen([path, "--new-window", url])
@@ -502,7 +507,7 @@ def open_in_chrome(url: str) -> None:
         return
     except webbrowser.Error:
         pass
-    # 最終フォールバック: Chrome未検出時はデフォルトブラウザ
+    # Fall back to the default browser if Chrome was not found.
     webbrowser.open(url)
 
 
@@ -511,8 +516,8 @@ def main() -> None:
     handler = partial(NoCacheHandler, directory=str(root))
     server = None
     port = PREFERRED_PORT_START
-    # 8000番台前半は他のローカルアプリと衝突しやすいため、
-    # まずこのプロジェクト用の優先ポートを試し、埋まっている時だけ従来範囲へフォールバックする。
+    # Ports in the low 8000s often conflict with other local apps. Try this project's
+    # preferred ports first and use the original range only if all preferred ports are busy.
     candidate_ports = list(range(PREFERRED_PORT_START, PREFERRED_PORT_END + 1)) + list(
         range(FALLBACK_PORT_START, FALLBACK_PORT_END + 1)
     )
@@ -527,8 +532,8 @@ def main() -> None:
                 raise
     if server is None:
         raise RuntimeError(
-            f"空きポートが見つかりませんでした（{PREFERRED_PORT_START}-{PREFERRED_PORT_END}, "
-            f"{FALLBACK_PORT_START}-{FALLBACK_PORT_END}）。"
+            f"No available ports found ({PREFERRED_PORT_START}-{PREFERRED_PORT_END}, "
+            f"{FALLBACK_PORT_START}-{FALLBACK_PORT_END})."
         )
     print(f"Serving {root} at http://127.0.0.1:{port}/")
     open_in_chrome(f"http://127.0.0.1:{port}/?app=move-avatar")
