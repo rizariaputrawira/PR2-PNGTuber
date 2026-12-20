@@ -33,7 +33,7 @@ Notable changes to PuruPuru PNGTuber are documented here.
 - Static tests now inspect only tracked files and untracked files that Git does not ignore, so local `.venv` and `node_modules` contents no longer cause failures. Vendor checksum verification now rejects empty checksum lists, malformed hashes, and unlisted files.
 - Updated references to the old Adjustment tab in the usage guide and the old Streaming & save section in the baseline status message to **Get started**. Added missing `items/hairpin.png` and `default-settings.json` entries to the bundled characters' file lists.
 
-## [0.1.0] - 2026-07-04
+## 0.1.0 - 2026-07-04
 
 First public release.
 
@@ -52,5 +52,3 @@ First public release.
 - Added public-facing documentation, support, security, contribution, and GitHub template files.
 - Switched software code and documentation text to Apache License 2.0.
 - Kept bundled visual assets under a separate asset license.
-
-[0.1.0]: https://github.com/rotejin/PuruPuruPNGTuber/releases/tag/v0.1.0

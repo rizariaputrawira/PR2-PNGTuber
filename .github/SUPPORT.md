@@ -8,7 +8,7 @@ Read the [usage guide](../docs/usage.md) for help preparing assets, starting the
 
 ## Questions and bug reports
 
-Open an [issue](https://github.com/rotejin/PuruPuruPNGTuber/issues/new/choose) and choose the template that fits:
+Open an [issue](https://github.com/rizariaputrawira/PR2-PNGTuber/issues/new/choose) and choose the template that fits:
 
 - **Bug report**: The app does not open, or animation or rendering does not work as expected.
 - **Feature request**: You would like a new feature or a change in behavior.
@@ -17,9 +17,9 @@ Use issues for bugs and questions when possible so others with the same problem 
 
 Report vulnerabilities privately as described in the [security policy](SECURITY.md), not in a public issue.
 
-## Contacting the author
+## Fork maintainer
 
-For anything that does not fit in an issue, contact the author on X: [@rotejin](https://x.com/rotejin).
+Fork maintainer’s GitHub profile: [@rizariaputrawira](https://github.com/rizariaputrawira).
 
 ## Useful details to include
 

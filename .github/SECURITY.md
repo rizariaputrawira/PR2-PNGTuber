@@ -10,7 +10,7 @@ Security fixes target the latest release and the `main` branch.
 
 In the repository's **Security** tab, select **Report a vulnerability** to file a private report on GitHub.
 
-If you cannot use private reporting, send a direct message to the author on X: [@rotejin](https://x.com/rotejin).
+If private reporting is unavailable, ask [@rizariaputrawira](https://github.com/rizariaputrawira) for a private reporting channel without sharing vulnerability details.
 
 Please include:
 
